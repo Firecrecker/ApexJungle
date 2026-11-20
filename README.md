@@ -36,6 +36,17 @@ Al primo avvio viene creato automaticamente il database SQLite nel percorso indi
 `DATABASE_PATH` (default `./data/DiscordBotV2.db`) e viene applicato lo schema definito in
 `src/main/resources/Schema.sql`.
 
+### Hosting
+
+La repository contiene `.env.example` con i nomi delle variabili, non il file `.env` reale:
+non caricare token o chiavi segrete su GitHub, anche se la repository è privata. Nel pannello
+del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
+canale/ruolo che usi per le funzionalità attive.
+
+Scarica il JAR dalla [Release v1.5](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5),
+caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
+Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
+
 ## Configurazione AI
 
 - **Chat**: OpenAI, modello `gpt-4o-mini` (configurabile con `OPENAI_MODEL`)
