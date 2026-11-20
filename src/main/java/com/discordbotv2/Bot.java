@@ -7,6 +7,7 @@ import com.discordbotv2.database.dao.EmbedDAO;
 import com.discordbotv2.database.dao.GuildDAO;
 import com.discordbotv2.database.dao.TicketDAO;
 import com.discordbotv2.panels.PanelRepository;
+import com.discordbotv2.services.music.MusicService;
 import net.dv8tion.jda.api.JDA;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,7 @@ public final class Bot {
     private final EmbedDAO embedDAO;
     private final PanelRepository panelRepository;
     private final CommandManager commandManager;
+    private final MusicService musicService;
 
     private JDA jda;
 
@@ -42,6 +44,7 @@ public final class Bot {
         this.embedDAO = new EmbedDAO(database.getDataSource());
         this.panelRepository = new PanelRepository(database.getDataSource());
         this.commandManager = new CommandManager();
+        this.musicService = new MusicService();
     }
 
     public static synchronized void init(Config config) throws SQLException, IOException {
@@ -67,8 +70,14 @@ public final class Bot {
     public PanelRepository panels() { return panelRepository; }
 
     public CommandManager commandManager() { return commandManager; }
+    public MusicService music() { return musicService; }
 
     public void shutdown() {
+        try {
+            musicService.shutdown();
+        } catch (Exception e) {
+            log.warn("Errore durante lo shutdown del player musicale", e);
+        }
         try {
             if (jda != null) jda.shutdown();
         } catch (Exception e) {

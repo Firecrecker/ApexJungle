@@ -43,7 +43,7 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Scarica il JAR dalla [Release v1.5.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.2),
+Scarica il JAR dalla [Release v1.6.0](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.0),
 caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
 Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
 
@@ -93,7 +93,7 @@ DiscordBotV2/
 | AI           | `USE_APPLICATION_COMMANDS`   | `/ai`, `/imagine`, `/translate` |
 | Embed        | `MANAGE_MESSAGES`            | `/embed-create`, `/embed-send` |
 | Utility      | —                             | `/userinfo`, `/poll`, `/reminder`, `/ping` |
-| Musica       | —                             | `/play`, `/queue`, `/skip` |
+| Musica       | ruolo `1573423791399370772`    | `/play`, `/queue`, `/skip` |
 | Giochi       | —                             | `/8ball`, `/trivia`, `/slot` |
 | Economia     | —                             | `/daily`, `/work`, `/shop` |
 | Livelli      | —                             | `/rank`, `/level-reward` |
@@ -102,6 +102,8 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
+- Aggiunti `/play`, `/queue` e `/skip` per la musica da YouTube; possono usarli solo i membri
+  con il ruolo `1573423791399370772`.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
@@ -109,13 +111,13 @@ DiscordBotV2/
   log e nome dell'artefatto.
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
-- La versione applicativa `1.5.2` viene registrata al completamento della connessione Discord.
+- La versione applicativa `1.6.0` viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.5.2` (`BOT_VERSION`). La
-[GitHub Release v1.5.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.2)
+La versione applicativa riportata dal bot è `1.6.0` (`BOT_VERSION`). La
+[GitHub Release v1.6.0](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.0)
 include il JAR eseguibile `DiscordBotV2.jar`.
 
 ## Packages
