@@ -202,7 +202,7 @@ CREATE TABLE IF NOT EXISTS role_panels (
     guild_id TEXT NOT NULL,
     channel_id TEXT,
     message_id TEXT,
-    panel_type TEXT NOT NOT NULL,
+    panel_type TEXT NOT NULL,
     title TEXT NOT NULL,
     description TEXT,
     created_at INTEGER NOT NULL,
