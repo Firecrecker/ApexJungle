@@ -16,6 +16,7 @@ import com.discordbotv2.commands.music.PlayCommand;
 import com.discordbotv2.commands.music.QueueCommand;
 import com.discordbotv2.commands.music.SkipCommand;
 import com.discordbotv2.commands.music.StopCommand;
+import com.discordbotv2.commands.music.MusicListCommand;
 import com.discordbotv2.commands.tickets.TicketCloseCommand;
 import com.discordbotv2.commands.tickets.TicketPanelCommand;
 import com.discordbotv2.commands.panels.SetupColorPanelCommand;
@@ -27,7 +28,6 @@ import com.discordbotv2.listeners.TicketButtonListener;
 import com.discordbotv2.listeners.TicketModalListener;
 import com.discordbotv2.listeners.TicketSelectListener;
 import com.discordbotv2.listeners.RolePanelListener;
-import dev.arbjerg.lavalink.libraries.jda.JDAVoiceUpdateListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -79,6 +79,7 @@ public final class Main {
             cmdManager.register(new QueueCommand());
             cmdManager.register(new SkipCommand());
             cmdManager.register(new StopCommand());
+            cmdManager.register(new MusicListCommand());
 
             log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
 
@@ -92,7 +93,7 @@ public final class Main {
                     GatewayIntent.GUILD_MODERATION
             );
 
-            JDABuilder jdaBuilder = JDABuilder.create(config.bot().token(), intents)
+            JDA jda = JDABuilder.create(config.bot().token(), intents)
                     .addEventListeners(
                             new ReadyListener(),
                             new SlashCommandListener(cmdManager),
@@ -100,15 +101,8 @@ public final class Main {
                             new TicketModalListener(),
                             new TicketButtonListener(),
                             new RolePanelListener()
-                    );
-            if (Bot.get().music().client() != null) {
-                jdaBuilder.setVoiceDispatchInterceptor(
-                        new JDAVoiceUpdateListener(Bot.get().music().client()));
-            } else {
-                log.warn("Comandi musica disabilitati finché il nodo Lavalink non è configurato.");
-            }
-
-            JDA jda = jdaBuilder.build();
+                    )
+                    .build();
 
             jda.awaitReady();
             Bot.get().setJda(jda);

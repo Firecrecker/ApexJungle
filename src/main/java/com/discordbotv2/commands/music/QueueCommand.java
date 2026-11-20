@@ -2,7 +2,7 @@ package com.discordbotv2.commands.music;
 
 import com.discordbotv2.Bot;
 import com.discordbotv2.services.music.MusicService;
-import dev.arbjerg.lavalink.client.player.Track;
+import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 
@@ -34,28 +34,21 @@ public final class QueueCommand extends AbstractMusicCommand {
             return;
         }
 
-        MusicService music = Bot.get().music();
-        String availabilityError = music.availabilityError();
-        if (availabilityError != null) {
-            error(event, availabilityError);
-            return;
-        }
-
-        MusicService.QueueSnapshot snapshot = music.queue(guild);
+        MusicService.QueueSnapshot snapshot = Bot.get().music().queue(guild);
         StringBuilder message = new StringBuilder();
-        Track current = snapshot.current();
+        AudioTrack current = snapshot.current();
         if (current == null) {
             message.append("🎵 Nessun brano in riproduzione.\n");
         } else {
-            message.append("🎵 Ora: **").append(current.getInfo().getTitle()).append("**\n");
+            message.append("🎵 Ora: **").append(current.getInfo().title).append("**\n");
         }
 
-        int queuedCount = snapshot.upcoming().size();
+        int queuedCount = snapshot.upcomingCount();
         message.append("📜 Brani in coda: ").append(queuedCount);
-        List<Track> queuedTracks = snapshot.upcoming().stream().limit(DISPLAY_LIMIT).toList();
+        List<AudioTrack> queuedTracks = snapshot.upcoming().stream().limit(DISPLAY_LIMIT).toList();
         for (int i = 0; i < queuedTracks.size(); i++) {
             message.append("\n").append(i + 1).append(". **")
-                    .append(queuedTracks.get(i).getInfo().getTitle()).append("**");
+                    .append(queuedTracks.get(i).getInfo().title).append("**");
         }
         if (queuedCount > DISPLAY_LIMIT) {
             message.append("\n…e altri ").append(queuedCount - DISPLAY_LIMIT).append(" brani.");

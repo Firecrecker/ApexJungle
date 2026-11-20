@@ -36,7 +36,7 @@ public final class Bot {
 
     private JDA jda;
 
-    private Bot(Config config, Database database) {
+    private Bot(Config config, Database database) throws IOException {
         this.config = config;
         this.database = database;
         this.guildDAO = new GuildDAO(database.getDataSource());
@@ -44,7 +44,7 @@ public final class Bot {
         this.embedDAO = new EmbedDAO(database.getDataSource());
         this.panelRepository = new PanelRepository(database.getDataSource());
         this.commandManager = new CommandManager();
-        this.musicService = new MusicService(config.bot().token(), config.lavalink());
+        this.musicService = new MusicService(config.bot().musicDirectory());
     }
 
     public static synchronized void init(Config config) throws SQLException, IOException {

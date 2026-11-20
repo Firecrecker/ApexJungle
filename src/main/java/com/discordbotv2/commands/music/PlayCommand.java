@@ -11,9 +11,9 @@ import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 
-public final class PlayCommand extends AbstractMusicCommand {
+import java.util.stream.Collectors;
 
-    private static final String YOUTUBE_SEARCH_PREFIX = "ytsearch:";
+public final class PlayCommand extends AbstractMusicCommand {
 
     @Override
     public String name() {
@@ -22,7 +22,7 @@ public final class PlayCommand extends AbstractMusicCommand {
 
     @Override
     public String description() {
-        return "Riproduce una traccia o una playlist tramite il nodo Lavalink";
+        return "Riproduce un file audio caricato sul server";
     }
 
     @Override
@@ -33,7 +33,7 @@ public final class PlayCommand extends AbstractMusicCommand {
     @Override
     public SlashCommandData build() {
         return Commands.slash(name(), description())
-                .addOption(OptionType.STRING, "query", "Titolo o URL supportato dal nodo Lavalink", true);
+                .addOption(OptionType.STRING, "query", "Nome completo o parte del nome del file audio", true);
     }
 
     @Override
@@ -54,39 +54,22 @@ public final class PlayCommand extends AbstractMusicCommand {
             return;
         }
 
-        MusicService music = Bot.get().music();
-        String availabilityError = music.availabilityError();
-        if (availabilityError != null) {
-            error(event, availabilityError);
-            return;
-        }
-        AudioChannel botChannel = guild.getSelfMember().getVoiceState().getChannel();
-        if (botChannel != null && !botChannel.getId().equals(channel.getId())) {
-            error(event, "Sono già collegato a un altro canale vocale in questo server.");
-            return;
-        }
-
         String query = event.getOption("query").getAsString().trim();
         if (query.isEmpty()) {
-            error(event, "Inserisci il titolo di un brano o un URL supportato dal nodo Lavalink.");
+            error(event, "Scrivi il nome di un file audio presente nella cartella music.");
             return;
         }
-        String identifier = query.startsWith("https://") || query.startsWith("http://")
-                ? query
-                : YOUTUBE_SEARCH_PREFIX + query;
 
         event.deferReply(false).queue();
-        music.play(guild, member, channel, identifier, event.getChannel(), result -> {
-            switch (result.status()) {
-                case STARTED -> reply(event, "🎶 In riproduzione: **" + result.title() + "**");
-                case QUEUED -> reply(event, "➕ Aggiunto alla coda: **" + result.title() + "**");
-                case PLAYLIST_STARTED -> reply(event, "🎶 Avvio playlist: **" + result.title()
-                        + "** (" + result.count() + " brani)");
-                case PLAYLIST_QUEUED -> reply(event, "➕ Playlist aggiunta alla coda: **" + result.title()
-                        + "** (" + result.count() + " brani)");
-                case NOT_FOUND -> reply(event, "❌ " + result.message());
-                case CANCELLED, UNAVAILABLE, FAILED -> reply(event, "❌ " + result.message());
+        Bot.get().music().play(guild, member, channel, query, event.getChannel(), result -> {
+            String message = result.message();
+            if (result.status() == MusicService.PlayStatus.AMBIGUOUS) {
+                String suggestions = result.candidates().stream()
+                        .map(filename -> "`" + filename + "`")
+                        .collect(Collectors.joining(", "));
+                message += " File corrispondenti: " + suggestions + ".";
             }
+            reply(event, message);
         });
     }
 }
