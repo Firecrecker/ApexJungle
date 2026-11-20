@@ -100,9 +100,9 @@ DiscordBotV2/
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.5` (`BOT_VERSION`). Non è ancora stata
-pubblicata una GitHub Release: questa versione descrive il bot e non corrisponde a un tag o
-a una release GitHub.
+La versione applicativa riportata dal bot è `1.5` (`BOT_VERSION`). La
+[GitHub Release v1.5](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5)
+include il JAR eseguibile `DiscordBotV2.jar`.
 
 ## Packages
 
