@@ -103,7 +103,8 @@ DiscordBotV2/
 ## Aggiornamenti recenti
 
 - Aggiunti `/play`, `/queue` e `/skip` per la musica da YouTube; possono usarli solo i membri
-  con il ruolo `1573423791399370772`.
+  con il ruolo `1573423791399370772`. Il bot deve avere i permessi `VOICE_CONNECT` e
+  `VOICE_SPEAK` nel canale vocale.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
