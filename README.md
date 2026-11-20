@@ -124,8 +124,9 @@ Il progetto genera un JAR eseguibile con Maven:
 mvn clean package
 ```
 
-Il file risultante è `target/DiscordBotV2.jar`. Al momento il JAR non viene pubblicato su
-GitHub Packages e non è incluso tra i file sorgente della repository.
+Il file risultante è `target/DiscordBotV2.jar`; lo stesso artefatto è disponibile nella root
+della repository come `DiscordBotV2.jar` per gli hosting collegati direttamente al repository.
+Non viene pubblicato un package Maven su GitHub Packages.
 
 ## Contributors
 
