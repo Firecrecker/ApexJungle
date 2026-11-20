@@ -43,7 +43,7 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Scarica il JAR dalla [Release v1.6.0](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.0),
+Scarica il JAR dalla [Release v1.6.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.1),
 caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
 Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
 
@@ -93,7 +93,7 @@ DiscordBotV2/
 | AI           | `USE_APPLICATION_COMMANDS`   | `/ai`, `/imagine`, `/translate` |
 | Embed        | `MANAGE_MESSAGES`            | `/embed-create`, `/embed-send` |
 | Utility      | —                             | `/userinfo`, `/poll`, `/reminder`, `/ping` |
-| Musica       | ruolo `1573423791399370772`    | `/play`, `/queue`, `/skip` |
+| Musica       | ruolo `1573423791399370772`    | `/play`, `/queue`, `/skip`, `/stop` |
 | Giochi       | —                             | `/8ball`, `/trivia`, `/slot` |
 | Economia     | —                             | `/daily`, `/work`, `/shop` |
 | Livelli      | —                             | `/rank`, `/level-reward` |
@@ -102,9 +102,10 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
-- Aggiunti `/play`, `/queue` e `/skip` per la musica da YouTube; possono usarli solo i membri
+- Aggiunti `/play`, `/queue`, `/skip` e `/stop` per la musica da YouTube; possono usarli solo i membri
   con il ruolo `1573423791399370772`. Il bot deve avere i permessi `VOICE_CONNECT` e
-  `VOICE_SPEAK` nel canale vocale.
+  `VOICE_SPEAK` nel canale vocale. Il bot entra in vocale soltanto quando il brano è stato
+  caricato correttamente; `/stop` svuota la coda e disconnette il bot.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
@@ -117,8 +118,8 @@ DiscordBotV2/
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.6.0` (`BOT_VERSION`). La
-[GitHub Release v1.6.0](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.0)
+La versione applicativa riportata dal bot è `1.6.1` (`BOT_VERSION`). La
+[GitHub Release v1.6.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.1)
 include il JAR eseguibile `DiscordBotV2.jar`.
 
 ## Packages

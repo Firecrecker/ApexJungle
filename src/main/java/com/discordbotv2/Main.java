@@ -15,6 +15,7 @@ import com.discordbotv2.commands.info.RegolamentoMcCommand;
 import com.discordbotv2.commands.music.PlayCommand;
 import com.discordbotv2.commands.music.QueueCommand;
 import com.discordbotv2.commands.music.SkipCommand;
+import com.discordbotv2.commands.music.StopCommand;
 import com.discordbotv2.commands.tickets.TicketCloseCommand;
 import com.discordbotv2.commands.tickets.TicketPanelCommand;
 import com.discordbotv2.commands.panels.SetupColorPanelCommand;
@@ -76,6 +77,7 @@ public final class Main {
             cmdManager.register(new PlayCommand());
             cmdManager.register(new QueueCommand());
             cmdManager.register(new SkipCommand());
+            cmdManager.register(new StopCommand());
 
             log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
 

@@ -66,21 +66,27 @@ public final class PlayCommand extends AbstractMusicCommand {
         }
 
         MusicService music = Bot.get().music();
-        if (!music.connect(guild, channel)) {
+        if (guild.getAudioManager().isConnected()
+                && !guild.getAudioManager().getConnectedChannel().getId().equals(channel.getId())) {
             error(event, "Sono già collegato a un altro canale vocale in questo server.");
             return;
         }
 
         String query = event.getOption("query").getAsString().trim();
+        if (query.isEmpty()) {
+            error(event, "Inserisci il titolo di un brano o un URL YouTube.");
+            return;
+        }
         String identifier = query.startsWith("https://") || query.startsWith("http://")
                 ? query
                 : YoutubeAudioSourceManager.SEARCH_PREFIX + query;
 
+        long playbackEpoch = music.playbackEpoch(guild);
         event.deferReply().queue();
         music.loadItem(guild, identifier, new AudioLoadResultHandler() {
             @Override
             public void trackLoaded(AudioTrack track) {
-                announceQueued(event, music.forGuild(guild), track);
+                announceQueued(event, guild, channel, playbackEpoch, music, track);
             }
 
             @Override
@@ -91,10 +97,13 @@ public final class PlayCommand extends AbstractMusicCommand {
                     return;
                 }
                 if (playlist.isSearchResult()) {
-                    announceQueued(event, music.forGuild(guild), tracks.get(0));
+                    announceQueued(event, guild, channel, playbackEpoch, music, tracks.get(0));
                     return;
                 }
 
+                if (!connectForPlayback(event, guild, channel, playbackEpoch, music)) {
+                    return;
+                }
                 int tracksToQueue = Math.min(tracks.size(), MAX_PLAYLIST_TRACKS);
                 boolean started = false;
                 GuildMusicManager manager = music.forGuild(guild);
@@ -117,17 +126,50 @@ public final class PlayCommand extends AbstractMusicCommand {
             @Override
             public void loadFailed(FriendlyException exception) {
                 log.warn("Caricamento brano fallito in guild {}", guild.getId(), exception);
-                replyEphemeral(event, "❌ Non sono riuscito a caricare il brano. Prova con un altro titolo o URL.");
+                replyEphemeral(event, "❌ Questo contenuto non è accessibile: potrebbe richiedere l'accesso a YouTube "
+                        + "o non essere disponibile. Prova con un brano pubblico o un altro URL.");
             }
         });
     }
 
     private void announceQueued(SlashCommandInteractionEvent event,
-                                GuildMusicManager manager,
+                                Guild guild,
+                                AudioChannel channel,
+                                long playbackEpoch,
+                                MusicService music,
                                 AudioTrack track) {
-        boolean started = manager.scheduler().queue(track);
+        if (!connectForPlayback(event, guild, channel, playbackEpoch, music)) {
+            return;
+        }
+        boolean started = music.forGuild(guild).scheduler().queue(track);
         String message = (started ? "🎶 In riproduzione" : "➕ Aggiunto alla coda")
                 + ": **" + track.getInfo().title + "**";
         reply(event, message);
+    }
+
+    private boolean connectForPlayback(SlashCommandInteractionEvent event,
+                                       Guild guild,
+                                       AudioChannel requestedChannel,
+                                       long playbackEpoch,
+                                       MusicService music) {
+        if (!music.isPlaybackEpochCurrent(guild, playbackEpoch)) {
+            replyEphemeral(event, "La richiesta è stata annullata perché la musica è stata fermata.");
+            return false;
+        }
+        AudioChannel currentChannel = event.getMember().getVoiceState().getChannel();
+        if (currentChannel == null || !currentChannel.getId().equals(requestedChannel.getId())) {
+            replyEphemeral(event, "Rimani nel canale vocale mentre carico il brano.");
+            return false;
+        }
+        if (!guild.getSelfMember().hasPermission(requestedChannel,
+                Permission.VOICE_CONNECT, Permission.VOICE_SPEAK)) {
+            replyEphemeral(event, "Non ho i permessi per entrare e parlare in quel canale.");
+            return false;
+        }
+        if (!music.connect(guild, requestedChannel)) {
+            replyEphemeral(event, "Sono già collegato a un altro canale vocale in questo server.");
+            return false;
+        }
+        return true;
     }
 }

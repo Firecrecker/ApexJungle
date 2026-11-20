@@ -8,6 +8,7 @@ import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.channel.middleman.AudioChannel;
 import net.dv8tion.jda.api.managers.AudioManager;
 
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -15,6 +16,7 @@ public final class MusicService {
 
     private final AudioPlayerManager playerManager = new DefaultAudioPlayerManager();
     private final ConcurrentMap<Long, GuildMusicManager> guildManagers = new ConcurrentHashMap<>();
+    private final ConcurrentMap<Long, AtomicLong> playbackEpochs = new ConcurrentHashMap<>();
 
     public MusicService() {
         playerManager.registerSourceManager(new YoutubeAudioSourceManager());
@@ -31,6 +33,14 @@ public final class MusicService {
         playerManager.loadItemOrdered(guild.getIdLong(), identifier, resultHandler);
     }
 
+    public long playbackEpoch(Guild guild) {
+        return playbackEpochs.computeIfAbsent(guild.getIdLong(), ignored -> new AtomicLong()).get();
+    }
+
+    public boolean isPlaybackEpochCurrent(Guild guild, long epoch) {
+        return playbackEpoch(guild) == epoch;
+    }
+
     public boolean connect(Guild guild, AudioChannel channel) {
         AudioManager audioManager = guild.getAudioManager();
         if (audioManager.isConnected()) {
@@ -42,6 +52,18 @@ public final class MusicService {
         audioManager.setSelfDeafened(true);
         audioManager.openAudioConnection(channel);
         return true;
+    }
+
+    public boolean stop(Guild guild) {
+        playbackEpochs.computeIfAbsent(guild.getIdLong(), ignored -> new AtomicLong()).incrementAndGet();
+        GuildMusicManager manager = guildManagers.get(guild.getIdLong());
+        if (manager != null) {
+            manager.scheduler().clear();
+        }
+        AudioManager audioManager = guild.getAudioManager();
+        boolean wasConnected = audioManager.isConnected();
+        audioManager.closeAudioConnection();
+        return manager != null || wasConnected;
     }
 
     public void shutdown() {

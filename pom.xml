@@ -7,7 +7,7 @@
 
     <groupId>com.discordbotv2</groupId>
     <artifactId>DiscordBotV2</artifactId>
-    <version>1.6.0</version>
+    <version>1.6.1</version>
     <packaging>jar</packaging>
 
     <name>DiscordBotV2</name>
