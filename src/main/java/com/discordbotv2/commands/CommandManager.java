@@ -46,6 +46,15 @@ public class CommandManager {
         );
     }
 
+    public void clearGuildCommands(Guild guild) {
+        guild.updateCommands().queue(
+                ok -> log.info("Comandi locali rimossi da GUILD '{}' ({})",
+                        guild.getName(), guild.getId()),
+                err -> log.error("Errore rimozione comandi locali dalla guild '{}'",
+                        guild.getId(), err)
+        );
+    }
+
     public void dispatch(SlashCommandInteractionEvent event) {
         Command cmd = commands.get(event.getName().toLowerCase());
         if (cmd == null) {

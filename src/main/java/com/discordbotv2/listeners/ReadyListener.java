@@ -18,7 +18,7 @@ public class ReadyListener extends ListenerAdapter {
     public void onReady(ReadyEvent event) {
         var jda = event.getJDA();
         jda.getPresence().setStatus(OnlineStatus.ONLINE);
-        jda.getPresence().setActivity(Activity.playing("🌴 Moderare DiscordBotV2 🚒"));
+        jda.getPresence().setActivity(Activity.playing("🌴 Sta giocando a moderare La Giungla 🚒🛡️"));
 
         log.info("Bot online come {} — {} server, {} utenti",
                 jda.getSelfUser().getEffectiveName(),
@@ -29,14 +29,14 @@ public class ReadyListener extends ListenerAdapter {
 
         var cmdManager = Bot.get().commandManager();
 
-        // 1) Registrazione GLOBALE (per il badge {/} di Discord)
+        // Usa solo i comandi globali per evitare duplicati nei server.
         log.info("Pubblicazione comandi GLOBALI...");
         cmdManager.publishGlobal(jda);
 
-        // 2) Registrazione per-guild (istantanea)
+        // Rimuovi le definizioni per-guild create dalle versioni precedenti del bot.
         for (Guild guild : jda.getGuilds()) {
-            log.info("Pubblicazione comandi su guild: {} ({})", guild.getName(), guild.getId());
-            cmdManager.publishToGuild(guild);
+            log.info("Rimozione comandi locali su guild: {} ({})", guild.getName(), guild.getId());
+            cmdManager.clearGuildCommands(guild);
         }
     }
 }

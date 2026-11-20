@@ -43,7 +43,7 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Scarica il JAR dalla [Release v1.5.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.1),
+Scarica il JAR dalla [Release v1.5.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.2),
 caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
 Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
 
@@ -107,13 +107,15 @@ DiscordBotV2/
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
 - Rinominata l'identità applicativa in `DiscordBotV2`, inclusi package Java, coordinate Maven,
   log e nome dell'artefatto.
-- La versione applicativa `1.5.1` viene registrata al completamento della connessione Discord.
+- I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
+  per evitare duplicati.
+- La versione applicativa `1.5.2` viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.5.1` (`BOT_VERSION`). La
-[GitHub Release v1.5.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.1)
+La versione applicativa riportata dal bot è `1.5.2` (`BOT_VERSION`). La
+[GitHub Release v1.5.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.5.2)
 include il JAR eseguibile `DiscordBotV2.jar`.
 
 ## Packages
