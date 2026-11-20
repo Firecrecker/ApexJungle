@@ -2,8 +2,11 @@ package com.discordbotv2.services.music;
 
 import com.sedmelluq.discord.lavaplayer.player.AudioPlayer;
 import com.sedmelluq.discord.lavaplayer.player.event.AudioEventAdapter;
+import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,11 +14,15 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 public final class TrackScheduler extends AudioEventAdapter {
 
+    private static final Logger log = LoggerFactory.getLogger(TrackScheduler.class);
+
     private final AudioPlayer player;
     private final LinkedBlockingQueue<AudioTrack> queue = new LinkedBlockingQueue<>();
+    private final Runnable playbackFailureHandler;
 
-    TrackScheduler(AudioPlayer player) {
+    TrackScheduler(AudioPlayer player, Runnable playbackFailureHandler) {
         this.player = player;
+        this.playbackFailureHandler = playbackFailureHandler;
         player.addListener(this);
     }
 
@@ -71,6 +78,15 @@ public final class TrackScheduler extends AudioEventAdapter {
                 player.startTrack(next, false);
             }
         }
+    }
+
+    @Override
+    public synchronized void onTrackException(AudioPlayer player, AudioTrack track, FriendlyException exception) {
+        log.warn("Riproduzione non riuscita per '{}'; svuoto la coda e disconnetto il bot",
+                track.getInfo().title, exception);
+        queue.clear();
+        player.stopTrack();
+        playbackFailureHandler.run();
     }
 
     void clear() {

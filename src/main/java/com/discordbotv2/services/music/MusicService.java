@@ -25,7 +25,7 @@ public final class MusicService {
     public GuildMusicManager forGuild(Guild guild) {
         return guildManagers.computeIfAbsent(
                 guild.getIdLong(),
-                ignored -> new GuildMusicManager(playerManager.createPlayer())
+                ignored -> new GuildMusicManager(playerManager.createPlayer(), guild)
         );
     }
 

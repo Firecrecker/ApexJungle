@@ -107,6 +107,7 @@ public final class PlayCommand extends AbstractMusicCommand {
                 int tracksToQueue = Math.min(tracks.size(), MAX_PLAYLIST_TRACKS);
                 boolean started = false;
                 GuildMusicManager manager = music.forGuild(guild);
+                manager.setFeedbackChannel(event.getChannel());
                 for (int i = 0; i < tracksToQueue; i++) {
                     started |= manager.scheduler().queue(tracks.get(i));
                 }
@@ -141,7 +142,9 @@ public final class PlayCommand extends AbstractMusicCommand {
         if (!connectForPlayback(event, guild, channel, playbackEpoch, music)) {
             return;
         }
-        boolean started = music.forGuild(guild).scheduler().queue(track);
+        GuildMusicManager manager = music.forGuild(guild);
+        manager.setFeedbackChannel(event.getChannel());
+        boolean started = manager.scheduler().queue(track);
         String message = (started ? "🎶 In riproduzione" : "➕ Aggiunto alla coda")
                 + ": **" + track.getInfo().title + "**";
         reply(event, message);

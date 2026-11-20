@@ -43,7 +43,7 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Scarica il JAR dalla [Release v1.6.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.1),
+Scarica il JAR dalla [Release v1.6.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.2),
 caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
 Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
 
@@ -113,13 +113,14 @@ DiscordBotV2/
   log e nome dell'artefatto.
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
-- La versione applicativa `1.6.0` viene registrata al completamento della connessione Discord.
+- La versione applicativa `1.6.2` viene registrata al completamento della connessione Discord.
+- Gli errori durante lo stream svuotano la coda, disconnettono il bot e avvisano nel canale del comando.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.6.1` (`BOT_VERSION`). La
-[GitHub Release v1.6.1](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.1)
+La versione applicativa riportata dal bot è `1.6.2` (`BOT_VERSION`). La
+[GitHub Release v1.6.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.2)
 include il JAR eseguibile `DiscordBotV2.jar`.
 
 ## Packages
