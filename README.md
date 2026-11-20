@@ -89,26 +89,33 @@ DiscordBotV2/
 | Config       | `MANAGE_GUILD`               | `/setup`, `/welcome`, `/starboard` |
 | Owner        | solo `OWNER_ID`               | `/eval`, `/broadcast`, `/blacklist` |
 
-## Stato di avanzamento (generazione a blocchi)
+## Aggiornamenti recenti
 
-- [x] Blocco 1 — pom.xml, .env.example, .gitignore, README.md
-- [ ] Blocco 2 — Schema.sql, Database.java, DAO, model
-- [ ] Blocco 3 — Main.java, Bot.java, Config.java, BotConfig.java, logback.xml
-- [ ] Blocco 4 — Command.java, AbstractCommand.java, CommandManager.java, utils
-- [ ] Blocco 5 — Listener (9 file)
-- [ ] Blocco 6 — Sistema ticket
-- [ ] Blocco 7 — Moderazione, automod, anti-raid, anti-spam
-- [ ] Blocco 8 — AI (chat + immagini)
-- [ ] Blocco 9 — Embed builder
-- [ ] Blocco 10 — Livelli, economia, giveaway, reminder
-- [ ] Blocco 11 — Musica
-- [ ] Blocco 12 — Utility, giochi, config, owner, panels
-- [ ] Blocco 13 — Test JUnit e istruzioni finali
+- Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
+  e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
+- La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
+- Rinominata l'identità applicativa in `DiscordBotV2`, inclusi package Java, coordinate Maven,
+  log e nome dell'artefatto.
+- La versione applicativa `1.5` viene registrata al completamento della connessione Discord.
 
-## Note
+## Releases
 
-Il progetto e' stato generato in questo ambiente senza accesso di rete: le coordinate Maven
-sono corrette al meglio delle informazioni disponibili, ma la prima `mvn clean package` sulla
-tua macchina va considerata come verifica definitiva. Se una dipendenza (in particolare
-`jda-chewtils-commons` o `lavaplayer-fork`, entrambe su JitPack) risultasse irraggiungibile o
-con coordinate diverse da quelle pubblicate, segnalalo e la correggo nel blocco successivo.
+La versione applicativa riportata dal bot è `1.5` (`BOT_VERSION`). Non è ancora stata
+pubblicata una GitHub Release: questa versione descrive il bot e non corrisponde a un tag o
+a una release GitHub.
+
+## Packages
+
+Il progetto genera un JAR eseguibile con Maven:
+
+```bash
+mvn clean package
+```
+
+Il file risultante è `target/DiscordBotV2.jar`. Al momento il JAR non viene pubblicato su
+GitHub Packages e non è incluso tra i file sorgente della repository.
+
+## Contributors
+
+La lista dei contributori è generata automaticamente da GitHub sulla base della cronologia
+dei commit; consulta il riquadro **Contributors** della repository per la lista aggiornata.
