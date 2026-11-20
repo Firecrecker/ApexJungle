@@ -8,9 +8,9 @@
     </appender>
 
     <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <file>logs/omnibot.log</file>
+        <file>logs/DiscordBotV2.log</file>
         <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
-            <fileNamePattern>logs/omnibot-%d{yyyy-MM-dd}.log</fileNamePattern>
+            <fileNamePattern>logs/DiscordBotV2-%d{yyyy-MM-dd}.log</fileNamePattern>
             <maxHistory>30</maxHistory>
         </rollingPolicy>
         <encoder>
@@ -20,7 +20,7 @@
 
     <logger name="net.dv8tion.jda" level="INFO"/>
     <logger name="com.zaxxer.hikari" level="INFO"/>
-    <logger name="com.omnibot" level="DEBUG"/>
+    <logger name="com.discordbotv2" level="DEBUG"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

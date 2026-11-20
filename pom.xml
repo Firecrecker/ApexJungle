@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ===== FILE: lagiunglabot/pom.xml ===== -->
+<!-- ===== FILE: DiscordBotV2/pom.xml ===== -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.omnibot</groupId>
-    <artifactId>omnibot</artifactId>
+    <groupId>com.discordbotv2</groupId>
+    <artifactId>DiscordBotV2</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>lagiunglabot</name>
+    <name>DiscordBotV2</name>
     <description>
         Bot Discord all-in-one: moderazione, ticket, AI, embed builder, musica,
         livelli, economia, giveaway, reminder e utility varie.
@@ -32,7 +32,7 @@
         <dotenv.version>3.0.0</dotenv.version>
         <junit.version>5.10.2</junit.version>
 
-        <main.class>com.omnibot.Main</main.class>
+        <main.class>com.discordbotv2.Main</main.class>
     </properties>
 
     <dependencies>
@@ -113,7 +113,7 @@
     </dependencies>
 
     <build>
-        <finalName>lagiunglabot</finalName>
+        <finalName>DiscordBotV2</finalName>
         <plugins>
 
             <plugin>
@@ -128,7 +128,7 @@
                 <version>3.2.5</version>
             </plugin>
 
-            <!-- Fat jar eseguibile con java -jar target/lagiunglabot.jar -->
+            <!-- Fat jar eseguibile con java -jar target/DiscordBotV2.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

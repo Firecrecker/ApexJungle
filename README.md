@@ -1,5 +1,5 @@
-<!-- ===== FILE: omnibot/README.md ===== -->
-# OmniBot
+<!-- ===== FILE: DiscordBotV2/README.md ===== -->
+# DiscordBotV2
 
 Bot Discord "all-in-one" scritto in Java con JDA 5.x: moderazione, ticket, chat AI (OpenAI),
 generazione immagini (DALL-E 3), embed builder, musica, livelli, economia, giveaway, reminder,
@@ -29,11 +29,11 @@ cp .env.example .env
 mvn clean package
 
 # 4. Avvia il bot
-java -jar target/omnibot.jar
+java -jar target/DiscordBotV2.jar
 ```
 
 Al primo avvio viene creato automaticamente il database SQLite nel percorso indicato da
-`DATABASE_PATH` (default `./data/omnibot.db`) e viene applicato lo schema definito in
+`DATABASE_PATH` (default `./data/DiscordBotV2.db`) e viene applicato lo schema definito in
 `src/main/resources/Schema.sql`.
 
 ## Configurazione AI
@@ -45,20 +45,20 @@ Al primo avvio viene creato automaticamente il database SQLite nel percorso indi
 
 ## Hosting
 
-Pensato per esecuzione locale (`java -jar target/omnibot.jar`) o su una VPS Linux con lo stesso
+Pensato per esecuzione locale (`java -jar target/DiscordBotV2.jar`) o su una VPS Linux con lo stesso
 comando all'interno di una sessione `screen`/`tmux` o di un service `systemd`. Sharding
 disabilitato (adatto a bot presenti in meno di 2500 server).
 
 ## Struttura del progetto
 
 ```
-omnibot/
+DiscordBotV2/
 ├── pom.xml
 ├── .env.example
 ├── config/
 │   └── config.json
 └── src/main/
-    ├── java/com/omnibot/
+    ├── java/com/discordbotv2/
     │   ├── Main.java, Bot.java
     │   ├── config/         → caricamento .env e config.json
     │   ├── database/       → connection pool, DAO, model
