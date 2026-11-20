@@ -1,0 +1,99 @@
+package com.omnibot.listeners;
+
+import com.omnibot.services.TicketService;
+import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
+import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.interactions.components.ActionRow;
+import net.dv8tion.jda.api.interactions.components.buttons.Button;
+import net.dv8tion.jda.api.interactions.components.text.TextInput;
+import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
+import net.dv8tion.jda.api.interactions.modals.Modal;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class TicketSelectListener extends ListenerAdapter {
+
+    private static final Logger log = LoggerFactory.getLogger(TicketSelectListener.class);
+    private final TicketService ticketService = new TicketService();
+
+    @Override
+    public void onStringSelectInteraction(StringSelectInteractionEvent event) {
+        if (!event.getComponentId().equals("ticket:select")) return;
+
+        String key = event.getValues().get(0);
+
+        // ---- REPORT USER: apri modale ----
+        if (key.equals("report_user")) {
+            TextInput userReported = TextInput.create("user_reported", "Chi stai segnalando?",
+                            TextInputStyle.SHORT)
+                    .setPlaceholder("@username o nome utente")
+                    .setRequired(true)
+                    .setMaxLength(100)
+                    .build();
+
+            TextInput reason = TextInput.create("reason", "Per quale motivo?",
+                            TextInputStyle.PARAGRAPH)
+                    .setPlaceholder("Descrivi il comportamento scorretto...")
+                    .setRequired(true)
+                    .setMaxLength(300)
+                    .build();
+
+            TextInput proof = TextInput.create("proof", "Prove (video/foto)",
+                            TextInputStyle.PARAGRAPH)
+                    .setPlaceholder("Link a screenshot, video, o 'nessuna'")
+                    .setRequired(false)
+                    .setMaxLength(500)
+                    .build();
+
+            Modal modal = Modal.create("ticket:report-modal", "📋 Segnalazione Utente")
+                    .addComponents(ActionRow.of(userReported), ActionRow.of(reason), ActionRow.of(proof))
+                    .build();
+
+            event.replyModal(modal).queue();
+            return;
+        }
+
+        // ---- ALTRE CATEGORIE: apri direttamente ----
+        event.deferReply(true).queue();
+
+        TicketService.CategoryType type = switch (key) {
+            case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
+            case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
+            default -> TicketService.CategoryType.OTHER;
+        };
+
+        TextChannel channel = ticketService.createTicket(event.getGuild(), event.getUser(), type);
+        if (channel == null) {
+            event.getHook().sendMessage("❌ Errore nella creazione del ticket. Contatta un admin.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        String staffRoleId = com.omnibot.Bot.get().config().bot().staffRoleId();
+
+        EmbedBuilder eb = new EmbedBuilder()
+                .setTitle("🎫 Ticket Aperto")
+                .setColor(new java.awt.Color(0x029602))
+                .setDescription("Ciao " + event.getUser().getAsMention() + "!\n\n" +
+                        "Descrivi qui il tuo problema, lo staff ti risponderà al più presto.\n\n" +
+                        "Usa **`/close`** per chiudere il ticket quando hai finito.")
+                .setFooter("by La Giungla");
+
+        Button closeBtn = Button.danger("ticket:close-button", "🔒 Chiudi Ticket");
+
+        if (staffRoleId != null && !staffRoleId.isBlank()) {
+            channel.sendMessage("<@&" + staffRoleId + ">").queue();
+        }
+        channel.sendMessageEmbeds(eb.build())
+                .addComponents(ActionRow.of(closeBtn))
+                .queue();
+
+        ticketService.logTicketOpen(event.getGuild(), event.getUser(), type, channel);
+        event.getHook().sendMessage("✅ Ticket aperto in " + channel.getAsMention())
+                .setEphemeral(true).queue();
+
+        log.info("Ticket {} aperto da {} in {}", type.key, event.getUser().getName(), channel.getName());
+    }
+}

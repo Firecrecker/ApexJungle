@@ -1,0 +1,34 @@
+# ===== FILE: omnibot/.gitignore =====
+
+# Build Maven
+target/
+*.class
+dependency-reduced-pom.xml
+
+# Ambiente / segreti
+.env
+
+# Database SQLite
+data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Log
+logs/
+*.log
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+bin/
+
+# OS
+.DS_Store
+Thumbs.db

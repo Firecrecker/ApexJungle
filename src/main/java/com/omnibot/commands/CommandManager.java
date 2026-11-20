@@ -1,0 +1,71 @@
+package com.omnibot.commands;
+
+import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class CommandManager {
+
+    private static final Logger log = LoggerFactory.getLogger(CommandManager.class);
+
+    private final Map<String, Command> commands = new HashMap<>();
+
+    public void register(Command cmd) {
+        commands.put(cmd.name().toLowerCase(), cmd);
+        log.debug("Registrato comando: /{}", cmd.name());
+    }
+
+    private List<SlashCommandData> buildAll() {
+        List<SlashCommandData> dataList = new ArrayList<>();
+        for (Command cmd : commands.values()) {
+            dataList.add(cmd.build());
+        }
+        return dataList;
+    }
+
+    public void publishGlobal(JDA jda) {
+        jda.updateCommands().addCommands(buildAll()).queue(
+                ok -> log.info("Comandi pubblicati GLOBALMENTE: {}", commands.size()),
+                err -> log.error("Errore pubblicazione globale", err)
+        );
+    }
+
+    public void publishToGuild(Guild guild) {
+        guild.updateCommands().addCommands(buildAll()).queue(
+                ok -> log.info("Comandi pubblicati su GUILD '{}' ({}): {}",
+                        guild.getName(), guild.getId(), commands.size()),
+                err -> log.error("Errore pubblicazione guild", err)
+        );
+    }
+
+    public void dispatch(SlashCommandInteractionEvent event) {
+        Command cmd = commands.get(event.getName().toLowerCase());
+        if (cmd == null) {
+            event.reply("❌ Comando non trovato.").setEphemeral(true).queue();
+            return;
+        }
+        try {
+            cmd.execute(event);
+        } catch (Exception e) {
+            log.error("Errore eseguendo /{}", event.getName(), e);
+            String msg = "❌ Errore: " + e.getMessage();
+            if (event.isAcknowledged()) {
+                event.getHook().sendMessage(msg).setEphemeral(true).queue();
+            } else {
+                event.reply(msg).setEphemeral(true).queue();
+            }
+        }
+    }
+
+    public Map<String, Command> getCommands() {
+        return commands;
+    }
+}
