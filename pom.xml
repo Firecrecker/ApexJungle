@@ -7,7 +7,7 @@
 
     <groupId>com.discordbotv2</groupId>
     <artifactId>DiscordBotV2</artifactId>
-    <version>1.6.2</version>
+    <version>1.7.0</version>
     <packaging>jar</packaging>
 
     <name>DiscordBotV2</name>
@@ -31,8 +31,7 @@
         <caffeine.version>3.1.8</caffeine.version>
         <dotenv.version>3.0.0</dotenv.version>
         <junit.version>5.10.2</junit.version>
-        <lavaplayer.version>2.2.7</lavaplayer.version>
-        <youtube-source.version>1.18.2</youtube-source.version>
+        <lavalink-client.version>3.2.0</lavalink-client.version>
 
         <main.class>com.discordbotv2.Main</main.class>
     </properties>
@@ -41,10 +40,6 @@
         <repository>
             <id>lavalink-releases</id>
             <url>https://maven.lavalink.dev/releases</url>
-        </repository>
-        <repository>
-            <id>jitpack</id>
-            <url>https://jitpack.io</url>
         </repository>
     </repositories>
 
@@ -63,16 +58,11 @@
             </exclusions>
         </dependency>
 
-        <!-- ===== Audio playback ===== -->
+        <!-- ===== Lavalink v4 audio backend ===== -->
         <dependency>
             <groupId>dev.arbjerg</groupId>
-            <artifactId>lavaplayer</artifactId>
-            <version>${lavaplayer.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>dev.lavalink.youtube</groupId>
-            <artifactId>v2</artifactId>
-            <version>${youtube-source.version}</version>
+            <artifactId>lavalink-client</artifactId>
+            <version>${lavalink-client.version}</version>
         </dependency>
 
         <!-- ===== Database ===== -->

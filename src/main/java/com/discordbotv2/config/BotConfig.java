@@ -23,5 +23,5 @@ public record BotConfig(
         String transcriptChannelMinecraft,
         String transcriptChannelOther
 ) {
-    public static final String BOT_VERSION = "1.6.2";
+    public static final String BOT_VERSION = "1.7.0";
 }

@@ -10,9 +10,11 @@ public final class Config {
     private static Config instance;
 
     private final BotConfig botConfig;
+    private final LavalinkConfig lavalinkConfig;
 
-    private Config(BotConfig botConfig) {
+    private Config(BotConfig botConfig, LavalinkConfig lavalinkConfig) {
         this.botConfig = botConfig;
+        this.lavalinkConfig = lavalinkConfig;
     }
 
     public static synchronized Config load() {
@@ -43,7 +45,15 @@ public final class Config {
                 get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "")
         );
 
-        instance = new Config(cfg);
+        LavalinkConfig lavalink = new LavalinkConfig(
+                get(dotenv, "LAVALINK_URI", ""),
+                get(dotenv, "LAVALINK_PASSWORD", "")
+        );
+        if (lavalink.isPartiallyConfigured()) {
+            log.warn("Configurazione Lavalink incompleta: impostare sia LAVALINK_URI sia LAVALINK_PASSWORD");
+        }
+
+        instance = new Config(cfg, lavalink);
         log.info("Configurazione caricata (prefix='{}', timezone={})",
                 cfg.prefix(), cfg.timezone());
         return instance;
@@ -72,5 +82,9 @@ public final class Config {
 
     public BotConfig bot() {
         return botConfig;
+    }
+
+    public LavalinkConfig lavalink() {
+        return lavalinkConfig;
     }
 }

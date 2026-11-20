@@ -43,9 +43,14 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Scarica il JAR dalla [Release v1.6.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.2),
-caricalo nella cartella principale del server e imposta `STARTUP_FILE=DiscordBotV2.jar`.
-Se hai già un database, mantieni in `DATABASE_PATH` il percorso del file esistente.
+Per la musica configura un nodo **Lavalink v4** che gestisci: imposta `LAVALINK_URI`
+(`ws://host:2333` o `wss://host:443`) e `LAVALINK_PASSWORD` come variabili segrete del pannello.
+Senza entrambe, il bot si avvia ma i comandi musica segnalano che Lavalink non è configurato.
+La ricerca dipende dalle sorgenti/plugin abilitati sul nodo; il bot non aggira restrizioni di
+accesso dei provider. Se hai già un database, mantieni in `DATABASE_PATH` il percorso esistente.
+
+Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
+`STARTUP_FILE=DiscordBotV2.jar`.
 
 ## Configurazione AI
 
@@ -102,10 +107,10 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
-- Aggiunti `/play`, `/queue`, `/skip` e `/stop` per la musica da YouTube; possono usarli solo i membri
+- Aggiunti `/play`, `/queue`, `/skip` e `/stop` tramite nodo Lavalink v4; possono usarli solo i membri
   con il ruolo `1573423791399370772`. Il bot deve avere i permessi `VOICE_CONNECT` e
-  `VOICE_SPEAK` nel canale vocale. Il bot entra in vocale soltanto quando il brano è stato
-  caricato correttamente; `/stop` svuota la coda e disconnette il bot.
+  `VOICE_SPEAK` nel canale vocale. `/stop` svuota la coda e disconnette il bot; errori di stream
+  fermano la coda e fanno uscire il bot dalla vocale.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
@@ -113,15 +118,13 @@ DiscordBotV2/
   log e nome dell'artefatto.
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
-- La versione applicativa `1.6.2` viene registrata al completamento della connessione Discord.
-- Gli errori durante lo stream svuotano la coda, disconnettono il bot e avvisano nel canale del comando.
+- La versione applicativa `1.7.0` viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.6.2` (`BOT_VERSION`). La
-[GitHub Release v1.6.2](https://github.com/Firecrecker/discord-bot/releases/tag/v1.6.2)
-include il JAR eseguibile `DiscordBotV2.jar`.
+La versione applicativa riportata dal bot è `1.7.0` (`BOT_VERSION`). Il JAR eseguibile
+`DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages
 

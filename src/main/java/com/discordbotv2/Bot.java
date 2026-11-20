@@ -44,7 +44,7 @@ public final class Bot {
         this.embedDAO = new EmbedDAO(database.getDataSource());
         this.panelRepository = new PanelRepository(database.getDataSource());
         this.commandManager = new CommandManager();
-        this.musicService = new MusicService();
+        this.musicService = new MusicService(config.bot().token(), config.lavalink());
     }
 
     public static synchronized void init(Config config) throws SQLException, IOException {

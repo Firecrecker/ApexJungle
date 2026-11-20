@@ -27,6 +27,7 @@ import com.discordbotv2.listeners.TicketButtonListener;
 import com.discordbotv2.listeners.TicketModalListener;
 import com.discordbotv2.listeners.TicketSelectListener;
 import com.discordbotv2.listeners.RolePanelListener;
+import dev.arbjerg.lavalink.libraries.jda.JDAVoiceUpdateListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -91,7 +92,7 @@ public final class Main {
                     GatewayIntent.GUILD_MODERATION
             );
 
-            JDA jda = JDABuilder.create(config.bot().token(), intents)
+            JDABuilder jdaBuilder = JDABuilder.create(config.bot().token(), intents)
                     .addEventListeners(
                             new ReadyListener(),
                             new SlashCommandListener(cmdManager),
@@ -99,8 +100,15 @@ public final class Main {
                             new TicketModalListener(),
                             new TicketButtonListener(),
                             new RolePanelListener()
-                    )
-                    .build();
+                    );
+            if (Bot.get().music().client() != null) {
+                jdaBuilder.setVoiceDispatchInterceptor(
+                        new JDAVoiceUpdateListener(Bot.get().music().client()));
+            } else {
+                log.warn("Comandi musica disabilitati finché il nodo Lavalink non è configurato.");
+            }
+
+            JDA jda = jdaBuilder.build();
 
             jda.awaitReady();
             Bot.get().setJda(jda);
