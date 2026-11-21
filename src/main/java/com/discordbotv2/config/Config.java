@@ -40,8 +40,7 @@ public final class Config {
                 get(dotenv, "TRANSCRIPT_CHANNEL_SUPPORT", ""),
                 get(dotenv, "TRANSCRIPT_CHANNEL_REPORT", ""),
                 get(dotenv, "TRANSCRIPT_CHANNEL_MINECRAFT", ""),
-                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", ""),
-                get(dotenv, "MUSIC_DIR", "./music")
+                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "")
         );
 
         instance = new Config(cfg);

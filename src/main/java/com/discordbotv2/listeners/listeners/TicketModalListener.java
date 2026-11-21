@@ -36,7 +36,7 @@ public class TicketModalListener extends ListenerAdapter {
         );
 
         if (channel == null) {
-            event.getHook().sendMessage("❌ Errore nella creazione del ticket. Contatta un admin.")
+            event.getHook().sendMessage("❌ Non riesco a creare il ticket. Contatta un admin e verifica che il bot abbia il permesso **Gestisci canali**.")
                     .setEphemeral(true).queue();
             return;
         }

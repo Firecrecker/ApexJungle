@@ -12,11 +12,6 @@ import com.discordbotv2.commands.embed.EmbedSendCommand;
 import com.discordbotv2.commands.info.CandidatureCommand;
 import com.discordbotv2.commands.info.MinecraftCommand;
 import com.discordbotv2.commands.info.RegolamentoMcCommand;
-import com.discordbotv2.commands.music.PlayCommand;
-import com.discordbotv2.commands.music.QueueCommand;
-import com.discordbotv2.commands.music.SkipCommand;
-import com.discordbotv2.commands.music.StopCommand;
-import com.discordbotv2.commands.music.MusicListCommand;
 import com.discordbotv2.commands.tickets.TicketCloseCommand;
 import com.discordbotv2.commands.tickets.TicketPanelCommand;
 import com.discordbotv2.commands.panels.SetupColorPanelCommand;
@@ -74,19 +69,11 @@ public final class Main {
             cmdManager.register(new SetupColorPanelCommand());
             cmdManager.register(new SetupGamesPanelCommand());
 
-            // ---- Musica ----
-            cmdManager.register(new PlayCommand());
-            cmdManager.register(new QueueCommand());
-            cmdManager.register(new SkipCommand());
-            cmdManager.register(new StopCommand());
-            cmdManager.register(new MusicListCommand());
-
             log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
 
             EnumSet<GatewayIntent> intents = EnumSet.of(
                     GatewayIntent.GUILD_MEMBERS,
                     GatewayIntent.GUILD_MESSAGES,
-                    GatewayIntent.GUILD_VOICE_STATES,
                     GatewayIntent.MESSAGE_CONTENT,
                     GatewayIntent.GUILD_MESSAGE_REACTIONS,
                     GatewayIntent.DIRECT_MESSAGES,

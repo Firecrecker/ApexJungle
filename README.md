@@ -2,7 +2,7 @@
 # DiscordBotV2
 
 Bot Discord "all-in-one" scritto in Java con JDA 5.x: moderazione, ticket, chat AI (OpenAI),
-generazione immagini (DALL-E 3), embed builder, musica, livelli, economia, giveaway, reminder,
+generazione immagini (DALL-E 3), embed builder, livelli, economia, giveaway, reminder,
 automod/anti-raid e utility varie.
 
 ## Requisiti
@@ -43,12 +43,11 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-La musica viene riprodotta da file locali: crea la cartella indicata da `MUSIC_DIR` (default
-`./music`) accanto al JAR sul server del bot e carica lì file audio che sei autorizzato a
-riprodurre (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`, `.aac`, `.opus`). Usa `/music-list` per
-vedere i file e `/play` con il nome completo o una parte univoca. Non effettua ricerche o streaming da YouTube o
-Spotify; non servono Lavalink, Replit o credenziali di servizi musicali. Se hai già un database,
-mantieni in `DATABASE_PATH` il percorso esistente.
+Per i ticket, pubblica il pannello con `/ticket`. Quando gli ID `TICKET_CATEGORY_*` non sono
+configurati, il bot crea le categorie Discord necessarie al primo ticket; deve quindi avere il
+permesso **Gestisci canali**. Imposta `STAFF_ROLE_ID` per dare visibilità ai ticket allo staff.
+Gli ID dei canali transcript e log sono facoltativi. Se hai già un database, mantieni in
+`DATABASE_PATH` il percorso esistente.
 
 Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
 `STARTUP_FILE=DiscordBotV2.jar`.
@@ -81,7 +80,7 @@ DiscordBotV2/
     │   ├── database/       → connection pool, DAO, model
     │   ├── commands/       → un package per categoria di comandi
     │   ├── listeners/      → listener eventi JDA
-    │   ├── services/       → logica di business (ticket, AI, automod, musica, ...)
+    │   ├── services/       → logica di business (ticket, AI, automod, ...)
     │   ├── panels/         → embed + componenti riutilizzabili (pannelli ticket, config, help)
     │   ├── utils/          → classi di utilita' trasversali
     │   └── exceptions/     → eccezioni custom del bot
@@ -95,11 +94,10 @@ DiscordBotV2/
 | Categoria    | Permesso richiesto          | Esempi |
 |--------------|------------------------------|--------|
 | Moderazione  | `MODERATE_MEMBERS`           | `/ban`, `/timeout`, `/warn`, `/automod` |
-| Ticket       | `MANAGE_CHANNELS`            | `/ticket-panel`, `/ticket-close`, `/ticket-claim` |
+| Ticket       | `/ticket`: `ADMINISTRATOR`; `/close`: staff o admin | `/ticket`, `/close` |
 | AI           | `USE_APPLICATION_COMMANDS`   | `/ai`, `/imagine`, `/translate` |
 | Embed        | `MANAGE_MESSAGES`            | `/embed-create`, `/embed-send` |
 | Utility      | —                             | `/userinfo`, `/poll`, `/reminder`, `/ping` |
-| Musica       | ruolo `1573423791399370772`    | `/play`, `/queue`, `/skip`, `/stop` |
 | Giochi       | —                             | `/8ball`, `/trivia`, `/slot` |
 | Economia     | —                             | `/daily`, `/work`, `/shop` |
 | Livelli      | —                             | `/rank`, `/level-reward` |
@@ -108,9 +106,7 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
-- Aggiunti `/play`, `/queue`, `/skip` e `/stop` per i file audio locali; possono usarli solo i membri
-  con il ruolo `1573423791399370772`. Il bot deve avere i permessi `VOICE_CONNECT` e
-  `VOICE_SPEAK` nel canale vocale. `/stop` svuota la coda e disconnette il bot.
+- Le categorie ticket vengono create automaticamente se non sono specificati gli ID categoria.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
@@ -118,12 +114,12 @@ DiscordBotV2/
   log e nome dell'artefatto.
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
-- La versione applicativa `1.8.0` viene registrata al completamento della connessione Discord.
+- La versione applicativa `1.8.1` viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.0` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.1` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages

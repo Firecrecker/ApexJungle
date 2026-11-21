@@ -25,17 +25,19 @@ public class TicketService {
     private static final Logger log = LoggerFactory.getLogger(TicketService.class);
 
     public enum CategoryType {
-        SUPPORT("supporto_generale", "📩 Supporto Generale"),
-        REPORT("report_user", "⚠️ Report User"),
-        MINECRAFT("supporto_minecraft", "⛏️ Supporto Minecraft"),
-        OTHER("altro", "❓ Altro");
+        SUPPORT("supporto_generale", "📩 Supporto Generale", "ticket-supporto-generale"),
+        REPORT("report_user", "⚠️ Report User", "ticket-report-user"),
+        MINECRAFT("supporto_minecraft", "⛏️ Supporto Minecraft", "ticket-supporto-minecraft"),
+        OTHER("altro", "❓ Altro", "ticket-altro");
 
         public final String key;
         public final String label;
+        public final String discordCategoryName;
 
-        CategoryType(String key, String label) {
+        CategoryType(String key, String label, String discordCategoryName) {
             this.key = key;
             this.label = label;
+            this.discordCategoryName = discordCategoryName;
         }
     }
 
@@ -64,23 +66,16 @@ public class TicketService {
         }
 
         CategoryInfo info = getInfo(cfg, type);
-        if (info.categoryId() == null || info.categoryId().isBlank()) {
-            log.error("Categoria ticket non configurata per: {}", type.key);
-            return null;
-        }
-        Category category = guild.getCategoryById(info.categoryId());
-        if (category == null) {
-            log.error("Categoria Discord non trovata: {}", info.categoryId());
-            return null;
-        }
-
-        Role staffRole = (cfg.staffRoleId() != null && !cfg.staffRoleId().isBlank())
-                ? guild.getRoleById(cfg.staffRoleId()) : null;
-
-        String sanitized = user.getName().toLowerCase().replaceAll("[^a-z0-9-]", "-");
-        if (sanitized.length() > 90) sanitized = sanitized.substring(0, 90);
-
         try {
+            Category category = resolveCategory(guild, type, info.categoryId());
+            if (category == null) return null;
+
+            Role staffRole = (cfg.staffRoleId() != null && !cfg.staffRoleId().isBlank())
+                    ? guild.getRoleById(cfg.staffRoleId()) : null;
+
+            String sanitized = user.getName().toLowerCase().replaceAll("[^a-z0-9-]", "-");
+            if (sanitized.length() > 90) sanitized = sanitized.substring(0, 90);
+
             var action = guild.createTextChannel("ticket-" + sanitized, category)
                     .addPermissionOverride(guild.getPublicRole(),
                             null,
@@ -112,6 +107,31 @@ public class TicketService {
             log.error("Errore creazione ticket", e);
             return null;
         }
+    }
+
+    private Category resolveCategory(Guild guild, CategoryType type, String configuredCategoryId) {
+        if (configuredCategoryId != null && !configuredCategoryId.isBlank()) {
+            Category category = guild.getCategoryById(configuredCategoryId);
+            if (category == null) {
+                log.error("Categoria ticket {} non trovata nella guild {}: {}",
+                        type.key, guild.getId(), configuredCategoryId);
+            }
+            return category;
+        }
+
+        if (!guild.getSelfMember().hasPermission(Permission.MANAGE_CHANNEL)) {
+            log.error("Categoria ticket {} non configurata e il bot non ha MANAGE_CHANNELS nella guild {}",
+                    type.key, guild.getId());
+            return null;
+        }
+
+        return guild.getCategoriesByName(type.discordCategoryName, true).stream()
+                .findFirst()
+                .orElseGet(() -> {
+                    log.info("Creo la categoria Discord '{}' per i ticket nella guild {}",
+                            type.discordCategoryName, guild.getId());
+                    return guild.createCategory(type.discordCategoryName).complete();
+                });
     }
 
     public void sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
