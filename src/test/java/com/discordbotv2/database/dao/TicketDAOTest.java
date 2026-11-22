@@ -17,7 +17,8 @@ class TicketDAOTest {
 
     @Test
     void openTicketLookupIsScopedToCategory() throws Exception {
-        Database database = new Database(tempDirectory.resolve("ticket-categories.db").toString());
+        String databasePath = tempDirectory.resolve("ticket-categories.db").toString();
+        Database database = new Database(databasePath);
         try {
             TicketDAO tickets = new TicketDAO(database.getDataSource());
             tickets.create("guild", "support-channel", "user", "supporto_generale");
@@ -32,6 +33,16 @@ class TicketDAOTest {
             assertTrue(tickets.findOpenByUser("guild", "user", "supporto_minecraft").isPresent());
         } finally {
             database.close();
+        }
+
+        Database restartedDatabase = new Database(databasePath);
+        try {
+            TicketDAO tickets = new TicketDAO(restartedDatabase.getDataSource());
+            assertFalse(tickets.findOpenByUser("guild", "user", "supporto_generale").isPresent());
+            assertTrue(tickets.findOpenByUser("guild", "user", "supporto_minecraft").isPresent());
+            assertEquals("closed", tickets.findByChannel("support-channel").orElseThrow().status());
+        } finally {
+            restartedDatabase.close();
         }
     }
 

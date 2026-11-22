@@ -33,7 +33,7 @@ public class TicketButtonListener extends ListenerAdapter {
         }
 
         if (!(event.getChannel() instanceof TextChannel channel)) return;
-        if (!channel.getName().startsWith("ticket-")) {
+        if (!ticketService.isOpenTicketChannel(channel)) {
             event.reply("❌ Questo bottone funziona solo nei canali ticket.").setEphemeral(true).queue();
             return;
         }

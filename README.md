@@ -54,6 +54,10 @@ facoltativo. Se hai gia' un database, mantieni in `DATABASE_PATH` il percorso es
 Ogni utente puo' avere un ticket aperto per categoria. I canali usano il nome
 `utente-numero` (ad esempio `firecrecker-1`); la numerazione e' progressiva per server,
 condivisa tra le categorie e conservata nel database anche dopo chiusure e riavvii.
+Il pannello inviato con `/ticket` resta nel canale Discord dopo un riavvio: i componenti usano
+ID stabili gestiti dai listener registrati all'avvio, quindi non occorre reinviare il pannello.
+Per conservare i dati SQLite tra i riavvii dell'hosting, configura `DATABASE_PATH` su uno storage
+persistente del provider.
 
 Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
 `STARTUP_FILE=DiscordBotV2.jar`.
@@ -127,7 +131,7 @@ DiscordBotV2/
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.4` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.5` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages

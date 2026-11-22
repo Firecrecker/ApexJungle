@@ -39,7 +39,7 @@ public class TicketCloseCommand extends AbstractCommand {
             return;
         }
 
-        if (!channel.getName().startsWith("ticket-")) {
+        if (!ticketService.isOpenTicketChannel(channel)) {
             error(event, "Questo comando va usato nei canali ticket.");
             return;
         }

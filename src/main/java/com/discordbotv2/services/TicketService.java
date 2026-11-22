@@ -279,6 +279,26 @@ public class TicketService {
         return CategoryType.SUPPORT;
     }
 
+    public boolean isOpenTicketChannel(TextChannel channel) {
+        try {
+            var ticket = Bot.get().tickets().findByChannel(channel.getId());
+            if (ticket.isPresent()) {
+                return "open".equalsIgnoreCase(ticket.get().status());
+            }
+        } catch (Exception error) {
+            log.warn("Impossibile verificare il ticket {} nel database", channel.getId(), error);
+        }
+
+        if (channel.getParentCategory() == null) return false;
+        String parentId = channel.getParentCategory().getId();
+        BotConfig cfg = Bot.get().config().bot();
+        for (CategoryType type : CategoryType.values()) {
+            String categoryId = getInfo(cfg, type).categoryId();
+            if (categoryId != null && parentId.equals(categoryId)) return true;
+        }
+        return false;
+    }
+
     public void scheduleDelete(TextChannel channel, int seconds) {
         channel.delete().queueAfter(seconds, TimeUnit.SECONDS,
                 ok -> {},
