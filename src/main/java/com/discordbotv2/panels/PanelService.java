@@ -135,7 +135,7 @@ public class PanelService {
                 .setColor(panel.type().equals(TYPE_COLORS)
                         ? new Color(0x5865F2)
                         : new Color(0x57F287))
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
     }
 
     public List<ActionRow> buildComponents(RolePanel panel) {

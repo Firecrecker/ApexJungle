@@ -32,7 +32,7 @@ public class MinecraftCommand extends AbstractCommand {
                         "**BEDROCK** lagiungla.it PORTA 23430\n\n" +
                         "**VERSIONE: 1.21.11**"
                 )
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
 
         Button regBtn = Button.link("https://lagiungla.com/", "📖 Regolamento Minecraft");
 

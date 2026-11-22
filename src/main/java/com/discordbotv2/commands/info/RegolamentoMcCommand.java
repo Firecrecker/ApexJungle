@@ -49,7 +49,7 @@ public class RegolamentoMcCommand extends AbstractCommand {
                         "• **Cheat & Mod Illegali:** Hack client, autoclicker, x-ray e qualsiasi modifica sleale sono vietate.\n" +
                         "• *Nota ban:* Per rendere un ban valido, ogni caso di cheat deve essere registrato (screen/video)."
                 )
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
 
         Button siteBtn = Button.link("https://lagiungla.com/", "⛏️ Sito Ufficiale");
 

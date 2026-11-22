@@ -79,7 +79,7 @@ public class TicketSelectListener extends ListenerAdapter {
                 .setDescription("Ciao " + event.getUser().getAsMention() + "!\n\n" +
                         "Descrivi qui il tuo problema, lo staff ti risponderà al più presto.\n\n" +
                         "Usa **`/close`** per chiudere il ticket quando hai finito.")
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
 
         Button closeBtn = Button.danger("ticket:close-button", "🔒 Chiudi Ticket");
 

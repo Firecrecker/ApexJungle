@@ -25,19 +25,17 @@ public class TicketService {
     private static final Logger log = LoggerFactory.getLogger(TicketService.class);
 
     public enum CategoryType {
-        SUPPORT("supporto_generale", "📩 Supporto Generale", "ticket-supporto-generale"),
-        REPORT("report_user", "⚠️ Report User", "ticket-report-user"),
-        MINECRAFT("supporto_minecraft", "⛏️ Supporto Minecraft", "ticket-supporto-minecraft"),
-        OTHER("altro", "❓ Altro", "ticket-altro");
+        SUPPORT("supporto_generale", "📩 Supporto Generale"),
+        REPORT("report_user", "⚠️ Report User"),
+        MINECRAFT("supporto_minecraft", "⛏️ Supporto Minecraft"),
+        OTHER("altro", "❓ Altro");
 
         public final String key;
         public final String label;
-        public final String discordCategoryName;
 
-        CategoryType(String key, String label, String discordCategoryName) {
+        CategoryType(String key, String label) {
             this.key = key;
             this.label = label;
-            this.discordCategoryName = discordCategoryName;
         }
     }
 
@@ -66,10 +64,19 @@ public class TicketService {
         }
 
         CategoryInfo info = getInfo(cfg, type);
-        try {
-            Category category = resolveCategory(guild, type, info.categoryId());
-            if (category == null) return null;
+        if (info.categoryId() == null || info.categoryId().isBlank()) {
+            log.error("Categoria ticket non configurata per {}. Impostare TICKET_CATEGORY_{} con l'ID della categoria Discord esistente.",
+                    type.key, type.name());
+            return null;
+        }
+        Category category = guild.getCategoryById(info.categoryId());
+        if (category == null) {
+            log.error("Categoria ticket {} non trovata nella guild {}: {}",
+                    type.key, guild.getId(), info.categoryId());
+            return null;
+        }
 
+        try {
             Role staffRole = (cfg.staffRoleId() != null && !cfg.staffRoleId().isBlank())
                     ? guild.getRoleById(cfg.staffRoleId()) : null;
 
@@ -109,60 +116,52 @@ public class TicketService {
         }
     }
 
-    private Category resolveCategory(Guild guild, CategoryType type, String configuredCategoryId) {
-        if (configuredCategoryId != null && !configuredCategoryId.isBlank()) {
-            Category category = guild.getCategoryById(configuredCategoryId);
-            if (category == null) {
-                log.error("Categoria ticket {} non trovata nella guild {}: {}",
-                        type.key, guild.getId(), configuredCategoryId);
-            }
-            return category;
-        }
-
-        if (!guild.getSelfMember().hasPermission(Permission.MANAGE_CHANNEL)) {
-            log.error("Categoria ticket {} non configurata e il bot non ha MANAGE_CHANNELS nella guild {}",
-                    type.key, guild.getId());
-            return null;
-        }
-
-        return guild.getCategoriesByName(type.discordCategoryName, true).stream()
-                .findFirst()
-                .orElseGet(() -> {
-                    log.info("Creo la categoria Discord '{}' per i ticket nella guild {}",
-                            type.discordCategoryName, guild.getId());
-                    return guild.createCategory(type.discordCategoryName).complete();
-                });
-    }
-
     public void sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
         BotConfig cfg = Bot.get().config().bot();
         CategoryInfo info = getInfo(cfg, type);
-        if (info.transcriptChannelId() == null || info.transcriptChannelId().isBlank()) return;
-
-        TextChannel transcriptChannel = guild.getTextChannelById(info.transcriptChannelId());
-        if (transcriptChannel == null) return;
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("=== Transcript del ticket: ").append(channel.getName()).append(" ===\n");
-        sb.append("Categoria: ").append(type.label).append("\n");
-        sb.append("Generato: ").append(java.time.OffsetDateTime.now()).append("\n\n");
-
-        List<net.dv8tion.jda.api.entities.Message> messages =
-                channel.getHistory().retrievePast(100).complete();
-        Collections.reverse(messages);
-        for (var m : messages) {
-            sb.append("[").append(m.getTimeCreated()).append("] ")
-                    .append(m.getAuthor().getName()).append(": ")
-                    .append(m.getContentDisplay()).append("\n");
-            for (var att : m.getAttachments()) {
-                sb.append("    [allegato] ").append(att.getUrl()).append("\n");
-            }
+        if (info.transcriptChannelId() == null || info.transcriptChannelId().isBlank()) {
+            log.error("Canale transcript non configurato per {}. Impostare TRANSCRIPT_CHANNEL_{} con l'ID del canale Discord.",
+                    type.key, type.name());
+            return;
         }
 
-        byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
-        transcriptChannel.sendMessage("📄 Transcript del ticket " + channel.getName())
-                .addFiles(FileUpload.fromData(bytes, "transcript-" + channel.getName() + ".txt"))
-                .queue();
+        TextChannel transcriptChannel = guild.getTextChannelById(info.transcriptChannelId());
+        if (transcriptChannel == null) {
+            log.error("Canale transcript {} non trovato nella guild {}.",
+                    info.transcriptChannelId(), guild.getId());
+            return;
+        }
+
+        try {
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== Transcript del ticket: ").append(channel.getName()).append(" ===\n");
+            sb.append("Categoria: ").append(type.label).append("\n");
+            sb.append("Generato: ").append(java.time.OffsetDateTime.now()).append("\n\n");
+
+            List<net.dv8tion.jda.api.entities.Message> messages =
+                    channel.getHistory().retrievePast(100).complete();
+            Collections.reverse(messages);
+            for (var m : messages) {
+                sb.append("[").append(m.getTimeCreated()).append("] ")
+                        .append(m.getAuthor().getName()).append(": ")
+                        .append(m.getContentDisplay()).append("\n");
+                for (var att : m.getAttachments()) {
+                    sb.append("    [allegato] ").append(att.getUrl()).append("\n");
+                }
+            }
+
+            byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+            transcriptChannel.sendMessage("📄 Transcript del ticket " + channel.getName())
+                    .addFiles(FileUpload.fromData(bytes, "transcript-" + channel.getName() + ".txt"))
+                    .queue(
+                            success -> log.info("Transcript del ticket {} inviato in {}",
+                                    channel.getName(), transcriptChannel.getName()),
+                            error -> log.error("Invio transcript del ticket {} fallito",
+                                    channel.getName(), error)
+                    );
+        } catch (RuntimeException error) {
+            log.error("Generazione transcript del ticket {} fallita", channel.getName(), error);
+        }
     }
 
     public void logTicketOpen(Guild guild, User user, CategoryType type, TextChannel channel) {
@@ -177,6 +176,7 @@ public class TicketService {
                 .addField("Utente", user.getAsMention(), true)
                 .addField("Categoria", type.label, true)
                 .addField("Canale", channel.getAsMention(), true)
+                .setFooter("by La Giungla")
                 .setTimestamp(java.time.Instant.now());
         logChannel.sendMessageEmbeds(eb.build()).queue();
     }
@@ -194,6 +194,7 @@ public class TicketService {
                         .addField("Canale", channel.getName(), true)
                         .addField("Chiuso da", closer.getAsMention(), true)
                         .addField("Categoria", type.label, false)
+                        .setFooter("by La Giungla")
                         .setTimestamp(java.time.Instant.now());
                 logChannel.sendMessageEmbeds(eb.build()).queue();
             }
@@ -215,7 +216,10 @@ public class TicketService {
                     if (t.key.equals(key)) return t;
                 }
             }
-        } catch (Exception ignored) {}
+        } catch (Exception error) {
+            log.warn("Impossibile risolvere la categoria del ticket {} dal database",
+                    channel.getId(), error);
+        }
 
         BotConfig cfg = Bot.get().config().bot();
         if (channel.getParentCategory() != null) {

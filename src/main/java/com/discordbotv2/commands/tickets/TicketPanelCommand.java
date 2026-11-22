@@ -35,7 +35,7 @@ public class TicketPanelCommand extends AbstractCommand {
                         "Ricordiamo che questa categoria è utilizzabile solo per questioni inerenti a questo server. " +
                         "L'abuso sarà sanzionato."
                 )
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
 
         StringSelectMenu menu = StringSelectMenu.create("ticket:select")
                 .setPlaceholder("Scegli il tipo di supporto...")

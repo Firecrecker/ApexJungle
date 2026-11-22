@@ -57,7 +57,7 @@ public class EmbedButtonsCommand extends AbstractCommand {
                 sb.append(b.label).append(" → ").append(b.url).append("\n");
             }
             eb.setDescription(sb.toString());
-            eb.setFooter(buttons.size() + "/5 bottoni");
+            eb.setFooter("by La Giungla • " + buttons.size() + "/5 bottoni");
 
             replyEphemeral(event, eb);
         } catch (Exception e) {

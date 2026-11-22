@@ -43,11 +43,12 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Per i ticket, pubblica il pannello con `/ticket`. Quando gli ID `TICKET_CATEGORY_*` non sono
-configurati, il bot crea le categorie Discord necessarie al primo ticket; deve quindi avere il
-permesso **Gestisci canali**. Imposta `STAFF_ROLE_ID` per dare visibilità ai ticket allo staff.
-Gli ID dei canali transcript e log sono facoltativi. Se hai già un database, mantieni in
-`DATABASE_PATH` il percorso esistente.
+Per i ticket, imposta in hosting gli ID delle categorie Discord già create:
+`TICKET_CATEGORY_SUPPORT`, `TICKET_CATEGORY_REPORT`, `TICKET_CATEGORY_MINECRAFT` e
+`TICKET_CATEGORY_OTHER`. Configura anche `TRANSCRIPT_CHANNEL_SUPPORT`, `TRANSCRIPT_CHANNEL_REPORT`,
+`TRANSCRIPT_CHANNEL_MINECRAFT` e `TRANSCRIPT_CHANNEL_OTHER` per ricevere i transcript alla chiusura.
+Il bot non crea categorie e non usa canali di ripiego. `STAFF_ROLE_ID` e `TICKET_LOG_CHANNEL`
+sono facoltativi. Se hai già un database, mantieni in `DATABASE_PATH` il percorso esistente.
 
 Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
 `STARTUP_FILE=DiscordBotV2.jar`.
@@ -106,7 +107,8 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
-- Le categorie ticket vengono create automaticamente se non sono specificati gli ID categoria.
+- I ticket usano gli ID delle categorie Discord configurati nell'ambiente; i transcript vengono
+  inviati ai canali transcript configurati per ciascuna categoria.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
@@ -114,12 +116,13 @@ DiscordBotV2/
   log e nome dell'artefatto.
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
-- La versione applicativa `1.8.1` viene registrata al completamento della connessione Discord.
+- I footer degli embed generati dal bot riportano `by La Giungla`.
+- La versione applicativa `1.8.2` viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.1` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.2` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages

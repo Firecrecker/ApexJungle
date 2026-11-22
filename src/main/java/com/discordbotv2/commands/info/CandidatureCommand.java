@@ -27,7 +27,7 @@ public class CandidatureCommand extends AbstractCommand {
                 .setTitle("📋 Candidature Staff")
                 .setColor(BOT_COLOR)
                 .setDescription("Vuoi entrare nello staff?\nScegli una delle piattaforme e clicca sul pulsante corrispondente:")
-                .setFooter("by DiscordBotV2");
+                .setFooter("by La Giungla");
 
         Button chatModBtn = Button.link("https://forms.gle/mGW9hbGUUrNviBER8", "Chat-Mod (Discord)");
         Button helperBtn  = Button.link("https://forms.gle/Q1ww1T5W1TFfpVXaA", "Helper (Supporter)");

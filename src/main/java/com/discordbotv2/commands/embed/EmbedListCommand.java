@@ -36,7 +36,7 @@ public class EmbedListCommand extends AbstractCommand {
                         .append("*\n");
             }
             eb.setDescription(sb.toString());
-            eb.setFooter("by DiscordBotV2");
+            eb.setFooter("by La Giungla");
 
             replyEphemeral(event, eb);
         } catch (Exception e) {

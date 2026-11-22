@@ -51,7 +51,7 @@ public class TicketModalListener extends ListenerAdapter {
                 .addField("👤 Utente segnalato", userReported, false)
                 .addField("📄 Motivo", reason, false)
                 .addField("📎 Prove", proof, false)
-                .setFooter("by DiscordBotV2")
+                .setFooter("by La Giungla")
                 .setTimestamp(java.time.Instant.now());
 
         Button closeBtn = Button.danger("ticket:close-button", "🔒 Chiudi Ticket");

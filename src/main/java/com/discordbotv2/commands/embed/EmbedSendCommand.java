@@ -80,7 +80,10 @@ public class EmbedSendCommand extends AbstractCommand {
             } catch (Exception ex) {
                 eb.setColor(BOT_COLOR);
             }
-            if (d.footer() != null) eb.setFooter(d.footer());
+            String footer = d.footer();
+            eb.setFooter(footer == null || footer.isBlank()
+                    ? "by La Giungla"
+                    : footer + " • by La Giungla");
             if (d.image() != null) eb.setImage(d.image());
             if (d.thumbnail() != null) eb.setThumbnail(d.thumbnail());
             if (d.timestamp()) eb.setTimestamp(Instant.now());
