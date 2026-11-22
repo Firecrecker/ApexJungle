@@ -85,8 +85,7 @@ public class TicketSelectListener extends ListenerAdapter {
                 .setTitle("🎫 Ticket Aperto")
                 .setColor(new java.awt.Color(0x029602))
                 .setDescription("Ciao " + event.getUser().getAsMention() + "!\n\n" +
-                        "Descrivi qui il tuo problema, lo staff ti risponderà al più presto.\n\n" +
-                        "Usa **`/close`** per chiudere il ticket quando hai finito.")
+                        "Descrivi qui il tuo problema, lo staff ti risponderà al più presto.")
                 .setFooter("by La Giungla");
 
         Button closeBtn = Button.danger("ticket:close-button", "🔒 Chiudi Ticket");

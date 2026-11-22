@@ -131,7 +131,7 @@ DiscordBotV2/
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.5` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.6` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages
