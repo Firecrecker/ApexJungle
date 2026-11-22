@@ -33,14 +33,14 @@ public final class Config {
                 get(dotenv, "TIMEZONE", "Europe/Rome"),
                 get(dotenv, "STAFF_ROLE_ID", ""),
                 get(dotenv, "TICKET_LOG_CHANNEL", ""),
-                get(dotenv, "TICKET_CATEGORY_SUPPORT", ""),
-                get(dotenv, "TICKET_CATEGORY_REPORT", ""),
-                get(dotenv, "TICKET_CATEGORY_MINECRAFT", ""),
-                get(dotenv, "TICKET_CATEGORY_OTHER", ""),
-                get(dotenv, "TRANSCRIPT_CHANNEL_SUPPORT", ""),
-                get(dotenv, "TRANSCRIPT_CHANNEL_REPORT", ""),
-                get(dotenv, "TRANSCRIPT_CHANNEL_MINECRAFT", ""),
-                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "")
+                get(dotenv, "TICKET_CATEGORY_SUPPORT", "1379522737814638754"),
+                get(dotenv, "TICKET_CATEGORY_REPORT", "1379522651500052721"),
+                get(dotenv, "TICKET_CATEGORY_MINECRAFT", "1379522465340068062"),
+                get(dotenv, "TICKET_CATEGORY_OTHER", "1379852660559188028"),
+                get(dotenv, "TRANSCRIPT_CHANNEL_SUPPORT", "1382820968287699054"),
+                get(dotenv, "TRANSCRIPT_CHANNEL_REPORT", "1382821175968665621"),
+                get(dotenv, "TRANSCRIPT_CHANNEL_MINECRAFT", "1382821283309420706"),
+                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "1382821394135388211")
         );
 
         instance = new Config(cfg);

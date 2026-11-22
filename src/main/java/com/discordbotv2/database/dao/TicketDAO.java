@@ -42,6 +42,23 @@ public class TicketDAO {
         return -1;
     }
 
+    public long nextTicketNumber(String guildId) throws SQLException {
+        String sql = "INSERT INTO ticket_counters(guild_id, last_number) " +
+                "VALUES(?, COALESCE((SELECT COUNT(*) + 1 FROM tickets WHERE guild_id=?), 1)) " +
+                "ON CONFLICT(guild_id) DO UPDATE " +
+                "SET last_number=ticket_counters.last_number + 1 " +
+                "RETURNING last_number";
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, guildId);
+            ps.setString(2, guildId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getLong("last_number");
+            }
+        }
+        throw new SQLException("Impossibile assegnare il numero progressivo del ticket per la guild " + guildId);
+    }
+
     public Optional<Ticket> findByChannel(String channelId) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement("SELECT * FROM tickets WHERE channel_id=?")) {
@@ -53,12 +70,14 @@ public class TicketDAO {
         return Optional.empty();
     }
 
-    public Optional<Ticket> findOpenByUser(String guildId, String userId) throws SQLException {
+    public Optional<Ticket> findOpenByUser(String guildId, String userId, String category) throws SQLException {
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
-                     "SELECT * FROM tickets WHERE guild_id=? AND user_id=? AND status='open' LIMIT 1")) {
+                     "SELECT * FROM tickets WHERE guild_id=? AND user_id=? AND category=? " +
+                             "AND status='open' ORDER BY id DESC LIMIT 1")) {
             ps.setString(1, guildId);
             ps.setString(2, userId);
+            ps.setString(3, category);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return Optional.of(map(rs));
             }

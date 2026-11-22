@@ -43,12 +43,16 @@ non caricare token o chiavi segrete su GitHub, anche se la repository è privata
 del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
 canale/ruolo che usi per le funzionalità attive.
 
-Per i ticket, imposta in hosting gli ID delle categorie Discord già create:
-`TICKET_CATEGORY_SUPPORT`, `TICKET_CATEGORY_REPORT`, `TICKET_CATEGORY_MINECRAFT` e
-`TICKET_CATEGORY_OTHER`. Configura anche `TRANSCRIPT_CHANNEL_SUPPORT`, `TRANSCRIPT_CHANNEL_REPORT`,
-`TRANSCRIPT_CHANNEL_MINECRAFT` e `TRANSCRIPT_CHANNEL_OTHER` per ricevere i transcript alla chiusura.
-Il bot non crea categorie e non usa canali di ripiego. `STAFF_ROLE_ID` e `TICKET_LOG_CHANNEL`
-sono facoltativi. Se hai già un database, mantieni in `DATABASE_PATH` il percorso esistente.
+Per i ticket, gli ID delle categorie Discord e dei canali transcript del server La Giungla sono
+gia' preconfigurati in `Config.java` e `.env.example`. Puoi sovrascriverli con le variabili
+`TICKET_CATEGORY_SUPPORT`, `TICKET_CATEGORY_REPORT`, `TICKET_CATEGORY_MINECRAFT`,
+`TICKET_CATEGORY_OTHER` e i corrispondenti `TRANSCRIPT_CHANNEL_*`. Il bot non crea categorie e
+non usa canali di ripiego. `STAFF_ROLE_ID` e `TICKET_LOG_CHANNEL` sono facoltativi. Se hai gia'
+un database, mantieni in `DATABASE_PATH` il percorso esistente.
+
+Ogni utente puo' avere un ticket aperto per categoria. I canali usano il nome
+`utente-numero` (ad esempio `firecrecker-1`); la numerazione e' progressiva per server,
+condivisa tra le categorie e conservata nel database anche dopo chiusure e riavvii.
 
 Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
 `STARTUP_FILE=DiscordBotV2.jar`.
@@ -107,8 +111,8 @@ DiscordBotV2/
 
 ## Aggiornamenti recenti
 
-- I ticket usano gli ID delle categorie Discord configurati nell'ambiente; i transcript vengono
-  inviati ai canali transcript configurati per ciascuna categoria.
+- I ticket usano gli ID delle categorie Discord preconfigurati; ogni utente puo' avere un ticket
+  aperto per categoria, con numerazione globale persistente e transcript per categoria.
 - Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
   e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
 - La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.

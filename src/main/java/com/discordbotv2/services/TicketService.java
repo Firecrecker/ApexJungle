@@ -18,11 +18,22 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 public class TicketService {
 
     private static final Logger log = LoggerFactory.getLogger(TicketService.class);
+
+    private static final int TICKET_CREATION_LOCK_COUNT = 64;
+
+    private final Object[] ticketCreationLocks = new Object[TICKET_CREATION_LOCK_COUNT];
+
+    public TicketService() {
+        for (int i = 0; i < ticketCreationLocks.length; i++) {
+            ticketCreationLocks[i] = new Object();
+        }
+    }
 
     public enum CategoryType {
         SUPPORT("supporto_generale", "📩 Supporto Generale"),
@@ -40,6 +51,7 @@ public class TicketService {
     }
 
     public record CategoryInfo(String categoryId, String transcriptChannelId) {}
+    public record TicketCreationResult(TextChannel channel, boolean created) {}
 
     public static CategoryInfo getInfo(BotConfig cfg, CategoryType type) {
         return switch (type) {
@@ -50,17 +62,32 @@ public class TicketService {
         };
     }
 
-    public TextChannel createTicket(Guild guild, User user, CategoryType type) {
+    public TicketCreationResult createTicket(Guild guild, User user, CategoryType type) {
+        String lockKey = guild.getId() + ":" + user.getId() + ":" + type.key;
+        Object lock = ticketCreationLocks[Math.floorMod(lockKey.hashCode(), ticketCreationLocks.length)];
+        synchronized (lock) {
+            return createTicketLocked(guild, user, type);
+        }
+    }
+
+    private TicketCreationResult createTicketLocked(Guild guild, User user, CategoryType type) {
         BotConfig cfg = Bot.get().config().bot();
 
         try {
-            var existing = Bot.get().tickets().findOpenByUser(guild.getId(), user.getId());
+            var existing = Bot.get().tickets().findOpenByUser(guild.getId(), user.getId(), type.key);
             if (existing.isPresent()) {
                 TextChannel existingChannel = guild.getTextChannelById(existing.get().channelId());
-                if (existingChannel != null) return existingChannel;
+                if (existingChannel != null) {
+                    return new TicketCreationResult(existingChannel, false);
+                }
+                Bot.get().tickets().closeTicket(existing.get().channelId(), "system");
+                log.warn("Chiuso record ticket {} senza canale Discord per {}",
+                        existing.get().channelId(), user.getId());
             }
-        } catch (Exception e) {
-            log.warn("Errore controllo ticket esistenti", e);
+        } catch (Exception error) {
+            log.error("Impossibile verificare i ticket aperti per {} nella categoria {}",
+                    user.getId(), type.key, error);
+            return null;
         }
 
         CategoryInfo info = getInfo(cfg, type);
@@ -76,12 +103,12 @@ public class TicketService {
             return null;
         }
 
+        TextChannel createdChannel = null;
         try {
             Role staffRole = (cfg.staffRoleId() != null && !cfg.staffRoleId().isBlank())
                     ? guild.getRoleById(cfg.staffRoleId()) : null;
 
-            String sanitized = user.getName().toLowerCase().replaceAll("[^a-z0-9-]", "-");
-            if (sanitized.length() > 90) sanitized = sanitized.substring(0, 90);
+            String sanitized = sanitizeUsername(user.getName(), user.getId());
 
             var action = guild.createTextChannel("ticket-" + sanitized, category)
                     .addPermissionOverride(guild.getPublicRole(),
@@ -99,21 +126,41 @@ public class TicketService {
                         null);
             }
 
-            TextChannel channel = action
+            createdChannel = action
                     .setTopic("Ticket di " + user.getName() + " | Categoria: " + type.label)
                     .complete();
 
-            try {
-                Bot.get().tickets().create(guild.getId(), channel.getId(), user.getId(), type.key);
-            } catch (Exception e) {
-                log.warn("Impossibile salvare ticket nel DB", e);
-            }
+            long ticketNumber = Bot.get().tickets().nextTicketNumber(guild.getId());
+            String ticketName = numberedTicketName(sanitized, ticketNumber);
+            createdChannel.getManager().setName(ticketName).complete();
+            Bot.get().tickets().create(guild.getId(), createdChannel.getId(), user.getId(), type.key);
 
-            return channel;
-        } catch (Exception e) {
-            log.error("Errore creazione ticket", e);
+            return new TicketCreationResult(createdChannel, true);
+        } catch (Exception error) {
+            log.error("Errore creazione ticket per {} nella categoria {}",
+                    user.getId(), type.key, error);
+            if (createdChannel != null) {
+                createdChannel.delete().queue();
+            }
             return null;
         }
+    }
+
+    private static String sanitizeUsername(String username, String userId) {
+        String sanitized = username.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9-]", "-")
+                .replaceAll("-{2,}", "-")
+                .replaceAll("^-|-$", "");
+        return sanitized.isBlank() ? "user-" + userId : sanitized;
+    }
+
+    private static String numberedTicketName(String username, long ticketNumber) {
+        String suffix = "-" + ticketNumber;
+        int usernameLimit = 100 - suffix.length();
+        String safeUsername = username.length() > usernameLimit
+                ? username.substring(0, usernameLimit).replaceAll("-+$", "")
+                : username;
+        return safeUsername + suffix;
     }
 
     public void sendTranscript(Guild guild, TextChannel channel, CategoryType type) {

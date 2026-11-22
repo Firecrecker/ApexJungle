@@ -64,12 +64,20 @@ public class TicketSelectListener extends ListenerAdapter {
             default -> TicketService.CategoryType.OTHER;
         };
 
-        TextChannel channel = ticketService.createTicket(event.getGuild(), event.getUser(), type);
-        if (channel == null) {
+        TicketService.TicketCreationResult result =
+                ticketService.createTicket(event.getGuild(), event.getUser(), type);
+        if (result == null) {
             event.getHook().sendMessage("❌ Non riesco a creare il ticket. Contatta un admin e verifica che il bot abbia il permesso **Gestisci canali**.")
                     .setEphemeral(true).queue();
             return;
         }
+        if (!result.created()) {
+            event.getHook().sendMessage("Hai già un ticket aperto per questa categoria: "
+                            + result.channel().getAsMention())
+                    .setEphemeral(true).queue();
+            return;
+        }
+        TextChannel channel = result.channel();
 
         String staffRoleId = com.discordbotv2.Bot.get().config().bot().staffRoleId();
 
