@@ -47,8 +47,9 @@ Per i ticket, gli ID delle categorie Discord e dei canali transcript del server 
 gia' preconfigurati in `Config.java` e `.env.example`. Puoi sovrascriverli con le variabili
 `TICKET_CATEGORY_SUPPORT`, `TICKET_CATEGORY_REPORT`, `TICKET_CATEGORY_MINECRAFT`,
 `TICKET_CATEGORY_OTHER` e i corrispondenti `TRANSCRIPT_CHANNEL_*`. Il bot non crea categorie e
-non usa canali di ripiego. `STAFF_ROLE_ID` e `TICKET_LOG_CHANNEL` sono facoltativi. Se hai gia'
-un database, mantieni in `DATABASE_PATH` il percorso esistente.
+non usa canali di ripiego. Il ruolo staff predefinito per la gestione e chiusura dei ticket è
+`1379188261867749407`; gli amministratori possono comunque chiuderli. `TICKET_LOG_CHANNEL` è
+facoltativo. Se hai gia' un database, mantieni in `DATABASE_PATH` il percorso esistente.
 
 Ogni utente puo' avere un ticket aperto per categoria. I canali usano il nome
 `utente-numero` (ad esempio `firecrecker-1`); la numerazione e' progressiva per server,
@@ -126,7 +127,7 @@ DiscordBotV2/
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.2` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.4` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages

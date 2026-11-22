@@ -31,7 +31,7 @@ public final class Config {
                 get(dotenv, "PERSPECTIVE_API_KEY", ""),
                 get(dotenv, "LOG_LEVEL", "INFO"),
                 get(dotenv, "TIMEZONE", "Europe/Rome"),
-                get(dotenv, "STAFF_ROLE_ID", ""),
+                get(dotenv, "STAFF_ROLE_ID", "1379188261867749407"),
                 get(dotenv, "TICKET_LOG_CHANNEL", ""),
                 get(dotenv, "TICKET_CATEGORY_SUPPORT", "1379522737814638754"),
                 get(dotenv, "TICKET_CATEGORY_REPORT", "1379522651500052721"),
