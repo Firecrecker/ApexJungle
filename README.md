@@ -163,5 +163,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.8.8`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.0.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.
