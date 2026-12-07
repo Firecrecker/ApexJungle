@@ -20,6 +20,14 @@ public class TicketModalListener extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(ModalInteractionEvent event) {
+        if (event.getModalId().equals("ticketconfig:add-category")) {
+            handleAddCustomCategory(event);
+            return;
+        }
+        if (event.getModalId().startsWith("ticketconfig:edit:")) {
+            handleEditCustomCategory(event);
+            return;
+        }
         if (event.getModalId().startsWith("ticketconfig:save:")) {
             handleTicketConfigSave(event);
             return;
@@ -189,6 +197,95 @@ public class TicketModalListener extends ListenerAdapter {
         }
     }
 
+    private void handleAddCustomCategory(ModalInteractionEvent event) {
+        if (event.getGuild() == null || event.getMember() == null
+                || !event.getMember().hasPermission(net.dv8tion.jda.api.Permission.ADMINISTRATOR)) {
+            event.reply("❌ Solo gli amministratori possono aggiungere categorie.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        try {
+            String label = event.getValue("label").getAsString().trim();
+            String key = label.toLowerCase(java.util.Locale.ROOT)
+                    .replaceAll("[^a-z0-9]+", "-")
+                    .replaceAll("^-|-$", "");
+            String emoji = event.getValue("emoji").getAsString().trim();
+            String categoryId = event.getValue("category_id").getAsString().trim();
+            String transcriptId = event.getValue("transcript_channel_id").getAsString().trim();
+            if (key.length() < 2) {
+                event.reply("❌ La chiave deve contenere almeno 2 caratteri.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            if (event.getGuild().getCategoryById(categoryId) == null) {
+                event.reply("❌ Categoria Discord non trovata.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            if (event.getGuild().getTextChannelById(transcriptId) == null) {
+                event.reply("❌ Canale transcript non trovato.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            var categories = Bot.get().tickets().listCategories(event.getGuild().getId());
+            Bot.get().tickets().saveCategory(new com.apexjungle.database.model.TicketCategory(
+                    event.getGuild().getId(), key, label, emoji, categoryId,
+                    transcriptId, true, categories.size() + 1));
+            String questions = event.getValue("questions") != null
+                    ? event.getValue("questions").getAsString().trim()
+                    : "";
+            Bot.get().tickets().saveSetting(event.getGuild().getId(),
+                    "questions:" + key, questions);
+            event.reply("✅ Categoria personalizzata `" + label + "` aggiunta.")
+                    .setEphemeral(true).queue();
+        } catch (Exception error) {
+            event.reply("❌ Impossibile aggiungere la categoria.")
+                    .setEphemeral(true).queue();
+        }
+    }
+
+    private void handleEditCustomCategory(ModalInteractionEvent event) {
+        if (event.getGuild() == null || event.getMember() == null
+                || !event.getMember().hasPermission(net.dv8tion.jda.api.Permission.ADMINISTRATOR)) {
+            event.reply("❌ Solo gli amministratori possono modificare categorie.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        String key = event.getModalId().substring("ticketconfig:edit:".length());
+        try {
+            var existing = Bot.get().tickets().findCategory(event.getGuild().getId(), key);
+            if (existing.isEmpty()) {
+                event.reply("❌ Categoria non trovata.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            String label = event.getValue("label").getAsString().trim();
+            String emoji = event.getValue("emoji").getAsString().trim();
+            String categoryId = event.getValue("category_id").getAsString().trim();
+            String transcriptId = event.getValue("transcript_channel_id").getAsString().trim();
+            String activeValue = event.getValue("active") != null
+                    ? event.getValue("active").getAsString().trim()
+                    : "true";
+            boolean active = activeValue.equalsIgnoreCase("true");
+            if (event.getGuild().getCategoryById(categoryId) == null
+                    || event.getGuild().getTextChannelById(transcriptId) == null) {
+                event.reply("❌ Categoria o transcript Discord non trovato.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            Bot.get().tickets().saveCategory(new com.apexjungle.database.model.TicketCategory(
+                    event.getGuild().getId(), key, label, emoji, categoryId,
+                    transcriptId, active, existing.get().displayOrder()));
+            event.reply(active
+                            ? "✅ Categoria `" + label + "` aggiornata."
+                            : "✅ Categoria `" + label + "` disattivata.")
+                    .setEphemeral(true).queue();
+        } catch (Exception error) {
+            event.reply("❌ Impossibile modificare la categoria.")
+                    .setEphemeral(true).queue();
+        }
+    }
+
     private void handleTopicChange(ModalInteractionEvent event) {
         if (!(event.getChannel() instanceof TextChannel channel)
                 || !ticketService.isOpenTicketChannel(channel)) {
@@ -213,6 +310,57 @@ public class TicketModalListener extends ListenerAdapter {
         }
 
         String key = event.getModalId().substring("ticket:topic-modal:".length());
+        try {
+            var customCategory = Bot.get().tickets()
+                    .findCategory(event.getGuild().getId(), key);
+            if (customCategory.isPresent()) {
+                event.deferReply(true).queue();
+                String topic = TicketService.escapeReportMentions(
+                        event.getValue("ticket_topic").getAsString());
+                var result = ticketService.createCustomTicket(
+                        event.getGuild(), event.getMember(), key,
+                        customCategory.get().label());
+                if (result == null) {
+                    event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                if (!result.created()) {
+                    event.getHook().sendMessage("Hai già un ticket aperto per questa categoria: "
+                                    + result.channel().getAsMention())
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                EmbedBuilder eb = new EmbedBuilder()
+                        .setTitle("🎫 " + customCategory.get().label())
+                        .setDescription("Ticket aperto da " + event.getUser().getAsMention())
+                        .addField("Argomento", topic, false)
+                        .setColor(new Color(0x5865F2))
+                        .setFooter("by ApexJungle")
+                        .setTimestamp(java.time.Instant.now());
+                String questions = Bot.get().tickets()
+                        .getSetting(event.getGuild().getId(), "questions:" + key)
+                        .orElse("");
+                int index = 1;
+                for (String question : questions.split(";")) {
+                    String trimmed = question.trim();
+                    if (trimmed.isBlank()) continue;
+                    var answer = event.getValue("ticket_question_" + index);
+                    eb.addField(trimmed,
+                            answer != null ? TicketService.escapeReportMentions(answer.getAsString())
+                                    : "Nessuna risposta",
+                            false);
+                    index++;
+                }
+                result.channel().sendMessageEmbeds(eb.build()).queue();
+                ticketService.sendTicketControls(result.channel());
+                event.getHook().sendMessage("✅ Ticket aperto in "
+                                + result.channel().getAsMention())
+                        .setEphemeral(true).queue();
+                return;
+            }
+        } catch (Exception ignored) {
+        }
         TicketService.CategoryType type = switch (key) {
             case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
             case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;

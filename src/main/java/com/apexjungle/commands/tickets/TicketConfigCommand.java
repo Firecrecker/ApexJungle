@@ -41,7 +41,10 @@ public class TicketConfigCommand extends AbstractCommand {
                                 Button.secondary("ticketconfig:report", "Report")),
                         ActionRow.of(
                                 Button.secondary("ticketconfig:minecraft", "Minecraft"),
-                                Button.secondary("ticketconfig:other", "Altro")))
+                                Button.secondary("ticketconfig:other", "Altro"),
+                                Button.success("ticketconfig:add", "Aggiungi categoria")),
+                        ActionRow.of(
+                                Button.primary("ticketconfig:manage", "Gestisci categorie")))
                 .queue();
         success(event, "Pannello configurazione ticket inviato.");
     }

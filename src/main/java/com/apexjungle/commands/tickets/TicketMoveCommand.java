@@ -18,12 +18,8 @@ public class TicketMoveCommand extends AbstractCommand {
     @Override
     public SlashCommandData build() {
         return Commands.slash(name(), description())
-                .addOptions(new OptionData(OptionType.STRING, "categoria",
-                                "Categoria del ticket", true)
-                        .addChoice("Supporto Generale", "supporto_generale")
-                        .addChoice("Report User", "report_user")
-                        .addChoice("Supporto Minecraft", "supporto_minecraft")
-                        .addChoice("Altro", "altro"));
+                .addOption(OptionType.STRING, "categoria",
+                        "Chiave della categoria ticket (es. supporto_generale)", true);
     }
 
     @Override
@@ -41,12 +37,15 @@ public class TicketMoveCommand extends AbstractCommand {
         TicketService.CategoryType type = java.util.Arrays.stream(TicketService.CategoryType.values())
                 .filter(item -> item.key.equals(key))
                 .findFirst().orElse(null);
-        if (type == null) {
-            error(event, "Categoria non valida."); return;
+        boolean moved;
+        if (type != null) {
+            moved = ticketService.moveTicket(channel, type);
+        } else {
+            moved = ticketService.moveCustomTicket(channel, key);
         }
-        if (!ticketService.moveTicket(channel, type)) {
+        if (!moved) {
             error(event, "Impossibile spostare il ticket."); return;
         }
-        success(event, "Ticket spostato nella categoria " + type.label + ".");
+        success(event, "Ticket spostato nella categoria `" + key + "`.");
     }
 }

@@ -66,6 +66,9 @@ L'amministratore può usare `/ticket-config` e scegliere nel pannello:
 - **Generali**: ruolo staff, canale log, archivio messaggi, ticket via DM e ore di inattività.
 - **Supporto / Report / Minecraft / Altro**: nome, emoji, categoria Discord, canale transcript
   e domande pre-ticket (separate da `;`).
+- **Aggiungi categoria**: crea categorie ticket illimitate con chiave, nome, emoji,
+  categoria Discord e canale transcript personali.
+- **Gestisci categorie**: modifica o disattiva categorie personalizzate già create.
 
 La configurazione viene validata e salvata nel database SQLite. Le ID Discord non sono più
 necessarie nel `.env`; il bot usa esclusivamente gli ID salvati dal pannello.
@@ -209,5 +212,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.4.1`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.5.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

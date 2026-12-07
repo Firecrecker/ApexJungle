@@ -10,9 +10,6 @@ import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import net.dv8tion.jda.api.interactions.components.text.TextInput;
 import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
 import net.dv8tion.jda.api.interactions.modals.Modal;
-import net.dv8tion.jda.api.interactions.components.text.TextInput;
-import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
-import net.dv8tion.jda.api.interactions.modals.Modal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,6 +20,10 @@ public class TicketSelectListener extends ListenerAdapter {
 
     @Override
     public void onStringSelectInteraction(StringSelectInteractionEvent event) {
+        if (event.getComponentId().equals("ticketconfig:manage-select")) {
+            handleTicketConfigManage(event);
+            return;
+        }
         if (event.getComponentId().startsWith("ticket:context-for-user:")) {
             handleContextForUser(event);
             return;
@@ -43,6 +44,33 @@ public class TicketSelectListener extends ListenerAdapter {
                 return;
             }
             String key = event.getValues().get(0);
+            try {
+                var customCategory = com.apexjungle.Bot.get().tickets()
+                        .findCategory(guild.getId(), key);
+                if (customCategory.isPresent()) {
+                    event.deferReply(true).queue();
+                    var customResult = ticketService.createCustomTicket(
+                            guild, member, key, customCategory.get().label());
+                    if (customResult == null) {
+                        event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
+                                .setEphemeral(true).queue();
+                    } else if (!customResult.created()) {
+                        event.getHook().sendMessage("Hai già un ticket aperto: "
+                                        + customResult.channel().getAsMention())
+                                .setEphemeral(true).queue();
+                    } else {
+                        customResult.channel().sendMessage(
+                                        "Ticket aperto da " + event.getUser().getAsMention())
+                                .queue();
+                        ticketService.sendTicketControls(customResult.channel());
+                        event.getHook().sendMessage("✅ Ticket aperto in "
+                                        + customResult.channel().getAsMention())
+                                .setEphemeral(true).queue();
+                    }
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
             TicketService.CategoryType type = switch (key) {
                 case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
                 case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
@@ -69,6 +97,47 @@ public class TicketSelectListener extends ListenerAdapter {
         }
 
         String key = event.getValues().get(0);
+
+        if (!key.equals("report_user")
+                && !key.equals("supporto_generale")
+                && !key.equals("supporto_minecraft")
+                && !key.equals("altro")) {
+            try {
+                var customCategory = com.apexjungle.Bot.get().tickets()
+                        .findCategory(event.getGuild().getId(), key);
+                if (customCategory.isPresent()) {
+                    TextInput topic = TextInput.create("ticket_topic",
+                                    "Descrivi brevemente il tuo problema",
+                                    TextInputStyle.PARAGRAPH)
+                            .setRequired(true).setMinLength(10).setMaxLength(500).build();
+                    java.util.List<ActionRow> rows = new java.util.ArrayList<>();
+                    rows.add(ActionRow.of(topic));
+                    int index = 1;
+                    try {
+                        String questions = com.apexjungle.Bot.get().tickets()
+                                .getSetting(event.getGuild().getId(), "questions:" + key)
+                                .orElse("");
+                        for (String question : questions.split(";")) {
+                            if (rows.size() >= 5) break;
+                            String trimmed = question.trim();
+                            if (trimmed.isBlank()) continue;
+                            rows.add(ActionRow.of(TextInput.create("ticket_question_" + index,
+                                            trimmed, TextInputStyle.PARAGRAPH)
+                                    .setRequired(true).setMaxLength(500).build()));
+                            index++;
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    Modal modal = Modal.create("ticket:topic-modal:" + key,
+                                    "🎫 " + customCategory.get().label())
+                            .addComponents(rows)
+                            .build();
+                    event.replyModal(modal).queue();
+                    return;
+                }
+            } catch (Exception ignored) {
+            }
+        }
 
         // ---- REPORT USER: apri modale ----
         if (key.equals("report_user")) {
@@ -185,6 +254,51 @@ public class TicketSelectListener extends ListenerAdapter {
         log.info("Ticket {} aperto da {} in {}", type.key, event.getUser().getName(), channel.getName());
     }
 
+    private void handleTicketConfigManage(StringSelectInteractionEvent event) {
+        if (event.getGuild() == null || event.getMember() == null
+                || !event.getMember().hasPermission(net.dv8tion.jda.api.Permission.ADMINISTRATOR)) {
+            event.reply("❌ Solo gli amministratori possono gestire le categorie.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        String key = event.getValues().get(0);
+        try {
+            var category = com.apexjungle.Bot.get().tickets()
+                    .findCategory(event.getGuild().getId(), key);
+            if (category.isEmpty()) {
+                event.reply("❌ Categoria non trovata.").setEphemeral(true).queue();
+                return;
+            }
+            var current = category.get();
+            String questions = com.apexjungle.Bot.get().tickets()
+                    .getSetting(event.getGuild().getId(), "questions:" + key)
+                    .orElse("");
+            Modal modal = Modal.create("ticketconfig:edit:" + key,
+                            "Modifica categoria " + current.label())
+                    .addComponents(
+                            optionalInput("label", "Nome categoria", current.label(), true, 100),
+                            optionalInput("emoji", "Emoji", current.emoji(), true, 40),
+                            optionalInput("category_id", "ID categoria Discord",
+                                    current.discordCategoryId(), true, 20),
+                            optionalInput("transcript_channel_id", "ID canale transcript",
+                                    current.transcriptChannelId(), true, 20),
+                            optionalInput("active", "Attiva (true/false)", "true", true, 5))
+                    .build();
+            event.replyModal(modal).queue();
+        } catch (Exception error) {
+            event.reply("❌ Impossibile aprire la configurazione categoria.")
+                    .setEphemeral(true).queue();
+        }
+    }
+
+    private static ActionRow optionalInput(String id, String label, String value,
+                                           boolean required, int maxLength) {
+        TextInput.Builder builder = TextInput.create(id, label, TextInputStyle.SHORT)
+                .setRequired(required).setMaxLength(maxLength);
+        if (value != null && !value.isBlank()) builder.setValue(value);
+        return ActionRow.of(builder.build());
+    }
+
     private void handleContextForUser(StringSelectInteractionEvent event) {
         if (event.getGuild() == null) return;
         String targetId = event.getComponentId().substring("ticket:context-for-user:".length());
@@ -194,6 +308,31 @@ public class TicketSelectListener extends ListenerAdapter {
             return;
         }
         String key = event.getValues().get(0);
+        try {
+            var custom = com.apexjungle.Bot.get().tickets()
+                    .findCategory(event.getGuild().getId(), key);
+            if (custom.isPresent()) {
+                var customResult = ticketService.createCustomTicket(
+                        event.getGuild(), target, key, custom.get().label());
+                if (customResult == null) {
+                    event.reply("❌ Non riesco a creare il ticket.")
+                            .setEphemeral(true).queue();
+                } else if (!customResult.created()) {
+                    event.reply("L'utente ha già un ticket aperto in questa categoria: "
+                                    + customResult.channel().getAsMention())
+                            .setEphemeral(true).queue();
+                } else {
+                    customResult.channel().sendMessage(
+                                    "Ticket aperto per " + target.getAsMention())
+                            .queue();
+                    ticketService.sendTicketControls(customResult.channel());
+                    event.reply("✅ Ticket creato in " + customResult.channel().getAsMention())
+                            .setEphemeral(false).queue();
+                }
+                return;
+            }
+        } catch (Exception ignored) {
+        }
         TicketService.CategoryType type = switch (key) {
             case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
             case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;

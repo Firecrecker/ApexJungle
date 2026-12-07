@@ -158,11 +158,58 @@ public class TicketService {
             log.error("Impossibile creare un ticket: guild, membro o categoria mancante");
             return null;
         }
+
         User user = member.getUser();
         String lockKey = guild.getId() + ":" + user.getId() + ":" + type.key;
         Object lock = ticketCreationLocks[Math.floorMod(lockKey.hashCode(), ticketCreationLocks.length)];
         synchronized (lock) {
             return createTicketLocked(guild, member, type);
+        }
+    }
+
+    public TicketCreationResult createCustomTicket(Guild guild, Member member,
+                                                     String key, String label) {
+        if (guild == null || member == null || key == null || key.isBlank()) return null;
+        String lockKey = guild.getId() + ":" + member.getId() + ":" + key;
+        Object lock = ticketCreationLocks[Math.floorMod(lockKey.hashCode(), ticketCreationLocks.length)];
+        synchronized (lock) {
+            try {
+                var existing = Bot.get().tickets().findOpenByUser(guild.getId(), member.getId(), key);
+                if (existing.isPresent()) {
+                    TextChannel existingChannel = guild.getTextChannelById(existing.get().channelId());
+                    if (existingChannel != null) return new TicketCreationResult(existingChannel, false);
+                    Bot.get().tickets().closeTicket(existing.get().channelId(), "system");
+                }
+                var categoryConfig = Bot.get().tickets().findCategory(guild.getId(), key);
+                if (categoryConfig.isEmpty() || categoryConfig.get().discordCategoryId().isBlank()) return null;
+                Category category = guild.getCategoryById(categoryConfig.get().discordCategoryId());
+                if (category == null) return null;
+                String staffRoleId = getConfiguredStaffRoleId(guild.getId());
+                Role staffRole = staffRoleId == null ? null : guild.getRoleById(staffRoleId);
+                String sanitized = sanitizeUsername(member.getUser().getName(), member.getId());
+                var action = guild.createTextChannel("ticket-" + sanitized, category)
+                        .addPermissionOverride(guild.getPublicRole(), null, EnumSet.of(Permission.VIEW_CHANNEL))
+                        .addPermissionOverride(member,
+                                EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
+                                        Permission.MESSAGE_HISTORY, Permission.MESSAGE_ATTACH_FILES),
+                                null);
+                if (staffRole != null) {
+                    action = action.addPermissionOverride(staffRole,
+                            EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
+                                    Permission.MESSAGE_HISTORY, Permission.MANAGE_CHANNEL),
+                            null);
+                }
+                TextChannel channel = action
+                        .setTopic("Ticket " + label + " di " + member.getUser().getName())
+                        .complete();
+                long ticketNumber = Bot.get().tickets().nextTicketNumber(guild.getId());
+                channel.getManager().setName(numberedTicketName(sanitized, ticketNumber)).complete();
+                Bot.get().tickets().create(guild.getId(), channel.getId(), member.getId(), key);
+                return new TicketCreationResult(channel, true);
+            } catch (Exception error) {
+                log.error("Errore creazione ticket personalizzato {} per {}", key, member.getId(), error);
+                return null;
+            }
         }
     }
 
@@ -226,6 +273,23 @@ public class TicketService {
             return true;
         } catch (Exception error) {
             log.error("Errore spostamento ticket {} nella categoria {}", channel.getId(), type.key, error);
+            return false;
+        }
+
+    }
+
+    public boolean moveCustomTicket(TextChannel channel, String key) {
+        try {
+            var categoryConfig = Bot.get().tickets().findCategory(channel.getGuild().getId(), key);
+            if (categoryConfig.isEmpty()) return false;
+            Category category = channel.getGuild().getCategoryById(
+                    categoryConfig.get().discordCategoryId());
+            if (category == null) return false;
+            Bot.get().tickets().move(channel.getId(), key);
+            channel.getManager().setParent(category).complete();
+            return true;
+        } catch (Exception error) {
+            log.error("Errore spostamento ticket personalizzato {}", key, error);
             return false;
         }
     }
@@ -401,8 +465,43 @@ public class TicketService {
             log.info("Transcript del ticket {} inviato in {}",
                     channel.getName(), transcriptChannel.getName());
             return true;
-        } catch (RuntimeException error) {
+        } catch (Exception error) {
             log.error("Generazione transcript del ticket {} fallita", channel.getName(), error);
+            return false;
+        }
+    }
+
+    public boolean sendCustomTranscript(Guild guild, TextChannel channel,
+                                        String key, String label) {
+        try {
+            var category = Bot.get().tickets().findCategory(guild.getId(), key);
+            if (category.isEmpty() || category.get().transcriptChannelId().isBlank()) return false;
+            TextChannel transcriptChannel = guild.getTextChannelById(
+                    category.get().transcriptChannelId());
+            if (transcriptChannel == null) return false;
+            StringBuilder sb = new StringBuilder();
+            sb.append("=== Transcript del ticket: ").append(channel.getName()).append(" ===\n");
+            sb.append("Categoria: ").append(label).append("\n");
+            sb.append("Generato: ").append(java.time.OffsetDateTime.now()).append("\n\n");
+            var messages = channel.getHistory().retrievePast(100).complete();
+            Collections.reverse(messages);
+            for (var message : messages) {
+                sb.append("[").append(message.getTimeCreated()).append("] ")
+                        .append(message.getAuthor().getName()).append(": ")
+                        .append(message.getContentDisplay()).append("\n");
+                for (var attachment : message.getAttachments()) {
+                    sb.append("    [allegato] ").append(attachment.getUrl()).append("\n");
+                }
+            }
+            byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > MAX_TRANSCRIPT_BYTES) return false;
+            transcriptChannel.sendMessage("📄 Transcript del ticket " + channel.getName())
+                    .addFiles(FileUpload.fromData(bytes,
+                            "transcript-" + channel.getName() + ".txt"))
+                    .complete();
+            return true;
+        } catch (Exception error) {
+            log.error("Transcript personalizzato fallito per {}", channel.getName(), error);
             return false;
         }
     }
@@ -426,7 +525,24 @@ public class TicketService {
     }
 
     public boolean closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
-        if (!sendTranscript(guild, channel, type)) {
+        boolean transcriptSent;
+        try {
+            var ticket = Bot.get().tickets().findByChannel(channel.getId());
+            if (ticket.isPresent()) {
+                var custom = Bot.get().tickets().findCategory(guild.getId(), ticket.get().category());
+                if (custom.isPresent()) {
+                    transcriptSent = sendCustomTranscript(guild, channel,
+                            custom.get().key(), custom.get().label());
+                } else {
+                    transcriptSent = sendTranscript(guild, channel, type);
+                }
+            } else {
+                transcriptSent = sendTranscript(guild, channel, type);
+            }
+        } catch (Exception error) {
+            transcriptSent = sendTranscript(guild, channel, type);
+        }
+        if (!transcriptSent) {
             return false;
         }
 

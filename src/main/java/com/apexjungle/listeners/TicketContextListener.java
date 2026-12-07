@@ -65,17 +65,29 @@ public class TicketContextListener extends ListenerAdapter {
             return;
         }
 
-        StringSelectMenu menu = StringSelectMenu.create("ticket:context-for-user:" + event.getTarget().getId())
+        StringSelectMenu.Builder menu = StringSelectMenu.create("ticket:context-for-user:" + event.getTarget().getId())
                 .setPlaceholder("Categoria per il ticket...")
-                .addOption("Supporto Generale", "supporto_generale")
-                .addOption("Report User", "report_user")
-                .addOption("Supporto Minecraft", "supporto_minecraft")
-                .addOption("Altro", "altro")
-                .setMinValues(1).setMaxValues(1).build();
+                .setMinValues(1).setMaxValues(1);
+        try {
+            var categories = com.apexjungle.Bot.get().tickets()
+                    .listCategories(event.getGuild().getId());
+            if (categories.isEmpty()) {
+                menu.addOption("Supporto Generale", "supporto_generale")
+                        .addOption("Report User", "report_user")
+                        .addOption("Supporto Minecraft", "supporto_minecraft")
+                        .addOption("Altro", "altro");
+            } else {
+                for (var category : categories) {
+                    menu.addOption(category.label(), category.key(), null,
+                            net.dv8tion.jda.api.entities.emoji.Emoji.fromFormatted(category.emoji()));
+                }
+            }
+        } catch (Exception ignored) {
+        }
         event.reply("🎫 " + event.getMember().getAsMention()
                         + " vuole aprire un ticket per " + event.getTarget().getAsMention()
                         + ". Seleziona la categoria:")
-                .addComponents(ActionRow.of(menu))
+                .addComponents(ActionRow.of(menu.build()))
                 .setEphemeral(false)
                 .queue();
     }

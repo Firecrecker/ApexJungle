@@ -11,6 +11,7 @@ import net.dv8tion.jda.api.interactions.components.ActionRow;
 import net.dv8tion.jda.api.interactions.components.text.TextInput;
 import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
 import net.dv8tion.jda.api.interactions.modals.Modal;
+import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
 
 public class TicketButtonListener extends ListenerAdapter {
 
@@ -83,6 +84,48 @@ public class TicketButtonListener extends ListenerAdapter {
             return;
         }
         String section = event.getComponentId().substring("ticketconfig:".length());
+        if (section.equals("add")) {
+            Modal modal = Modal.create("ticketconfig:add-category", "Nuova categoria ticket")
+                    .addComponents(
+                            ActionRow.of(TextInput.create("label", "Nome categoria",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(100).build()),
+                            ActionRow.of(TextInput.create("emoji", "Emoji",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(40).build()),
+                            ActionRow.of(TextInput.create("category_id", "ID categoria Discord",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                            ActionRow.of(TextInput.create("transcript_channel_id", "ID canale transcript",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                            ActionRow.of(TextInput.create("questions", "Domande pre-ticket separate da ;",
+                                    TextInputStyle.PARAGRAPH).setRequired(false).setMaxLength(4000).build()))
+                    .build();
+            event.replyModal(modal).queue();
+            return;
+        }
+        if (section.equals("manage")) {
+            try {
+                var categories = Bot.get().tickets().listCategories(event.getGuild().getId());
+                if (categories.isEmpty()) {
+                    event.reply("ℹ️ Nessuna categoria personalizzata configurata.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                StringSelectMenu.Builder menu = StringSelectMenu.create("ticketconfig:manage-select")
+                        .setPlaceholder("Scegli una categoria da modificare...")
+                        .setMinValues(1).setMaxValues(1);
+                for (var category : categories) {
+                    menu.addOption(category.label(), category.key(), null,
+                            net.dv8tion.jda.api.entities.emoji.Emoji.fromFormatted(category.emoji()));
+                }
+                event.reply("⚙️ Seleziona una categoria da modificare o disattivare:")
+                        .setEphemeral(true)
+                        .addComponents(ActionRow.of(menu.build()))
+                        .queue();
+            } catch (Exception error) {
+                event.reply("❌ Impossibile leggere le categorie.")
+                        .setEphemeral(true).queue();
+            }
+            return;
+        }
         if (section.equals("general")) {
             String staffRoleId = "";
             String logChannelId = "";
