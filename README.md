@@ -1,151 +1,165 @@
-<!-- ===== FILE: DiscordBotV2/README.md ===== -->
 # DiscordBotV2
 
-Bot Discord "all-in-one" scritto in Java con JDA 5.x: moderazione, ticket, chat AI (OpenAI),
-generazione immagini (DALL-E 3), embed builder, livelli, economia, giveaway, reminder,
-automod/anti-raid e utility varie.
+Bot Discord scritto in Java con JDA 5.x. Il repository include ticket con transcript,
+pannelli persistenti per ruoli colore e giochi, gestione di embed salvati e comandi informativi
+per il server.
+
+## Funzioni disponibili
+
+- Ticket per supporto, report, Minecraft e richieste varie.
+- Pannello ticket persistente con duplicati impediti per utente e categoria.
+- Transcript salvato prima della chiusura e eliminazione del canale ticket.
+- Pannelli persistenti per assegnare ruoli colore o giochi.
+- Creazione, modifica, invio ed eliminazione di embed salvati nel database.
+- Comandi informativi per regolamento Minecraft, stato/server Minecraft e candidature.
+- Database SQLite locale con schema creato automaticamente.
+
+Il bot non contiene al momento comandi slash AI, moderazione completa, economia, livelli,
+giveaway, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` presenti nel file
+`.env.example` non sono utilizzate da alcun comando disponibile.
 
 ## Requisiti
 
-- JDK 17 o superiore installato (testato per compatibilita' bytecode fino a JDK 25)
-- Maven 3.9+
-- Un'applicazione Discord con bot creata su https://discord.com/developers/applications
-  - Non sono richiesti intent privilegiati nel pannello Discord.
-- Una API key OpenAI (usata per `/ai`, `/ai-summarize`, `/translate` e `/imagine`)
+- JDK 17 o superiore.
+- Maven 3.9 o superiore.
+- Un'applicazione Discord con bot creata nel Developer Portal.
+- Permesso `Manage Roles` sul ruolo del bot per i pannelli ruolo.
+- Permessi `Manage Channels` e `Manage Roles` per la creazione e gestione dei ticket.
+- Intents privilegiati non necessari; il bot usa solo le informazioni degli eventi slash e dei
+  componenti Discord.
 
-## Setup
+## Configurazione
 
 ```bash
-# 1. Copia il file di configurazione
+# 1. Copia l'esempio
 cp .env.example .env
 
-# 2. Modifica .env e inserisci:
-#    - DISCORD_TOKEN (token del bot)
-#    - OWNER_ID (il tuo ID utente Discord)
-#    - OPENAI_API_KEY
+# 2. Imposta almeno
+# DISCORD_TOKEN=token_del_bot
+# OWNER_ID=id_utente_discord
 
-# 3. Compila il progetto
+# 3. Compila
 mvn clean package
 
-# 4. Avvia il bot
+# 4. Avvia
 java -jar target/DiscordBotV2.jar
 ```
 
-Al primo avvio viene creato automaticamente il database SQLite nel percorso indicato da
-`DATABASE_PATH` (default `./data/DiscordBotV2.db`) e viene applicato lo schema definito in
-`src/main/resources/Schema.sql`.
+Il database SQLite viene creato automaticamente nel percorso `DATABASE_PATH`
+(default `./data/DiscordBotV2.db`). Lo schema iniziale è in `src/main/resources/Schema.sql`.
 
-### Hosting
+Le impostazioni principali sono:
 
-La repository contiene `.env.example` con i nomi delle variabili, non il file `.env` reale:
-non caricare token o chiavi segrete su GitHub, anche se la repository è privata. Nel pannello
-del servizio imposta almeno `DISCORD_TOKEN` e `OWNER_ID`; aggiungi le chiavi API e gli ID
-canale/ruolo che usi per le funzionalità attive.
+| Variabile | Uso |
+|---|---|
+| `DISCORD_TOKEN` | Token del bot, obbligatorio |
+| `OWNER_ID` | ID dell'utente proprietario |
+| `DATABASE_PATH` | Percorso del database SQLite |
+| `STAFF_ROLE_ID` | Ruolo staff che gestisce i ticket |
+| `TICKET_LOG_CHANNEL` | Canale opzionale dei log ticket |
+| `TICKET_CATEGORY_*` | ID delle quattro categorie Discord dei ticket |
+| `TRANSCRIPT_CHANNEL_*` | ID dei canali in cui salvare i transcript |
 
-Per i ticket, gli ID delle categorie Discord e dei canali transcript del server La Giungla sono
-gia' preconfigurati in `Config.java` e `.env.example`. Puoi sovrascriverli con le variabili
-`TICKET_CATEGORY_SUPPORT`, `TICKET_CATEGORY_REPORT`, `TICKET_CATEGORY_MINECRAFT`,
-`TICKET_CATEGORY_OTHER` e i corrispondenti `TRANSCRIPT_CHANNEL_*`. Il bot non crea categorie e
-non usa canali di ripiego. Il ruolo staff predefinito per la gestione e chiusura dei ticket è
-`1379188261867749407`; gli amministratori possono comunque chiuderli. `TICKET_LOG_CHANNEL` è
-facoltativo. Se hai gia' un database, mantieni in `DATABASE_PATH` il percorso esistente.
+Il bot non crea automaticamente categorie o canali transcript: gli ID devono riferirsi a oggetti
+Discord esistenti nella stessa guild. Se un ticket viene aperto in un'altra guild, categoria e
+ruolo devono essere configurati correttamente tramite `.env`.
 
-Ogni utente puo' avere un ticket aperto per categoria. I canali usano il nome
-`utente-numero` (ad esempio `firecrecker-1`); la numerazione e' progressiva per server,
-condivisa tra le categorie e conservata nel database anche dopo chiusure e riavvii.
-Il pannello inviato con `/ticket` resta nel canale Discord dopo un riavvio: i componenti usano
-ID stabili gestiti dai listener registrati all'avvio, quindi non occorre reinviare il pannello.
-Per conservare i dati SQLite tra i riavvii dell'hosting, configura `DATABASE_PATH` su uno storage
-persistente del provider.
+Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitignore`.
 
-Compila il JAR con `mvn clean package`, caricalo nella cartella principale del server e imposta
-`STARTUP_FILE=DiscordBotV2.jar`.
+## Comandi disponibili
 
-## Configurazione AI
+### Ticket
 
-- **Chat**: OpenAI, modello `gpt-4o-mini` (configurabile con `OPENAI_MODEL`)
-- **Immagini**: OpenAI, modello `dall-e-3` (configurabile con `OPENAI_IMAGE_MODEL`)
-- **Moderazione risposte AI**: opzionale via Perspective API (`PERSPECTIVE_API_KEY`); se non
-  impostata, il controllo di tossicita' sulle risposte pubblicate in `ai_channel` viene saltato
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/ticket` | Amministratore | Invia il pannello persistente di apertura ticket |
+| `/close` | Staff o amministratore | Salva il transcript e chiude il ticket corrente |
+
+Ogni utente può avere un ticket aperto per categoria. I ticket si chiamano `utente-numero`,
+con numerazione globale per server conservata nel database. Il pannello ticket resta utilizzabile
+dopo il riavvio del bot grazie agli ID componenti persistenti.
+
+Il canale viene eliminato solo dopo la chiusura riuscita. Se il transcript non può essere creato,
+inviato o supera 8 MiB, il ticket resta aperto.
+
+### Embed
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/embed-create` | Gestione messaggi | Crea e salva un embed |
+| `/embed-list` | Gestione messaggi | Elenca gli embed salvati nel server |
+| `/embed-send` | Gestione messaggi | Invia un embed salvato in un canale |
+| `/embed-edit` | Gestione messaggi | Modifica titolo, descrizione, colore, footer, immagine o thumbnail |
+| `/embed-delete` | Gestione messaggi | Elimina un embed salvato |
+| `/embed-addbutton` | Gestione messaggi | Aggiunge un bottone link a un embed |
+| `/embed-removebutton` | Gestione messaggi | Rimuove un bottone da un embed |
+| `/embed-buttons` | Gestione messaggi | Elenca i bottoni configurati su un embed |
+
+Gli embed possono usare URL o allegati. Gli identificativi embed sono salvati nel database SQLite
+insieme al server in cui sono stati creati.
+
+### Pannelli ruolo
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/setup_colori` | Amministratore o Gestione ruoli | Configura il pannello esclusivo dei ruoli colore |
+| `/setup_giochi` | Amministratore o Gestione ruoli | Configura il pannello toggle dei ruoli gioco |
+
+Formato da usare nel modale:
+
+```text
+ID_RUOLO | Nome visualizzato | Emoji
+```
+
+Il bot valida che ogni ruolo esista, non sia integrato o pubblico e possa essere gestito dal bot.
+Sono supportate fino a 25 opzioni per pannello. I pannelli possono essere inviati un'unica volta e
+vengono aggiornati nelle interazioni successive; la configurazione è salvata nel database.
+
+### Informazioni
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/regolamentomc` | Amministratore | Invia il regolamento Minecraft configurato nel codice |
+| `/minecraft` | Amministratore | Invia le informazioni del server Minecraft |
+| `/candidature` | Amministratore | Invia il pannello informazioni candidature |
 
 ## Hosting
 
-Pensato per esecuzione locale (`java -jar target/DiscordBotV2.jar`) o su una VPS Linux con lo stesso
-comando all'interno di una sessione `screen`/`tmux` o di un service `systemd`. Sharding
-disabilitato (adatto a bot presenti in meno di 2500 server).
+Il bot può essere eseguito localmente o su una VPS con il comando:
 
-## Struttura del progetto
-
-```
-DiscordBotV2/
-├── pom.xml
-├── .env.example
-├── config/
-│   └── config.json
-└── src/main/
-    ├── java/com/discordbotv2/
-    │   ├── Main.java, Bot.java
-    │   ├── config/         → caricamento .env e config.json
-    │   ├── database/       → connection pool, DAO, model
-    │   ├── commands/       → un package per categoria di comandi
-    │   ├── listeners/      → listener eventi JDA
-    │   ├── services/       → logica di business (ticket, AI, automod, ...)
-    │   ├── panels/         → embed + componenti riutilizzabili (pannelli ticket, config, help)
-    │   ├── utils/          → classi di utilita' trasversali
-    │   └── exceptions/     → eccezioni custom del bot
-    └── resources/
-        ├── logback.xml
-        └── Schema.sql
+```bash
+java -jar DiscordBotV2.jar
 ```
 
-## Categorie di comandi
-
-| Categoria    | Permesso richiesto          | Esempi |
-|--------------|------------------------------|--------|
-| Moderazione  | `MODERATE_MEMBERS`           | `/ban`, `/timeout`, `/warn`, `/automod` |
-| Ticket       | `/ticket`: `ADMINISTRATOR`; `/close`: staff o admin | `/ticket`, `/close` |
-| AI           | `USE_APPLICATION_COMMANDS`   | `/ai`, `/imagine`, `/translate` |
-| Embed        | `MANAGE_MESSAGES`            | `/embed-create`, `/embed-send` |
-| Utility      | —                             | `/userinfo`, `/poll`, `/reminder`, `/ping` |
-| Giochi       | —                             | `/8ball`, `/trivia`, `/slot` |
-| Economia     | —                             | `/daily`, `/work`, `/shop` |
-| Livelli      | —                             | `/rank`, `/level-reward` |
-| Config       | `MANAGE_GUILD`               | `/setup`, `/welcome`, `/starboard` |
-| Owner        | solo `OWNER_ID`               | `/eval`, `/broadcast`, `/blacklist` |
-
-## Aggiornamenti recenti
-
-- I ticket usano gli ID delle categorie Discord preconfigurati; ogni utente puo' avere un ticket
-  aperto per categoria, con numerazione globale persistente e transcript per categoria.
-- Aggiunti pannelli persistenti per i ruoli colore e gioco, configurabili con `/setup_colori`
-  e `/setup_giochi`; le opzioni sono salvate nello schema SQLite.
-- La selezione colore è esclusiva; i ruoli gioco si possono attivare e disattivare singolarmente.
-- Rinominata l'identità applicativa in `DiscordBotV2`, inclusi package Java, coordinate Maven,
-  log e nome dell'artefatto.
-- I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
-  per evitare duplicati.
-- I footer degli embed generati dal bot riportano `by La Giungla`.
-- La versione applicativa viene registrata al completamento della connessione Discord.
-- Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
-
-## Releases
-
-La versione applicativa riportata dal bot è `1.8.7` (`BOT_VERSION`). Il JAR eseguibile
-`DiscordBotV2.jar` viene generato con Maven.
-
-## Packages
-
-Il progetto genera un JAR eseguibile con Maven:
+Per hosting persistenti, usa `DATABASE_PATH` su storage persistente. Compila il progetto con:
 
 ```bash
 mvn clean package
 ```
 
-Il file risultante è `target/DiscordBotV2.jar`; lo stesso artefatto è disponibile nella root
-della repository come `DiscordBotV2.jar` per gli hosting collegati direttamente al repository.
-Non viene pubblicato un package Maven su GitHub Packages.
+Il JAR eseguibile viene generato in `target/DiscordBotV2.jar`; il file `DiscordBotV2.jar`
+presente nella root è l'artefatto aggiornato utilizzabile dagli hosting.
 
-## Contributors
+Lo sharding non è configurato; questa architettura è adatta a bot presenti in meno di 2500 server.
 
-La lista dei contributori è generata automaticamente da GitHub sulla base della cronologia
-dei commit; consulta il riquadro **Contributors** della repository per la lista aggiornata.
+## Struttura del progetto
+
+```text
+src/main/java/com/discordbotv2/
+├── Bot.java
+├── Main.java
+├── commands/       Comandi slash e gestione pubblicazione
+├── config/         Configurazione da environment/.env
+├── database/       HikariCP, SQLite, DAO e modelli
+├── listeners/      Listener JDA per ticket e pannelli ruolo
+├── panels/         Pannelli ruolo e servizi di validazione
+└── services/       Logica ticket
+src/main/resources/
+├── Schema.sql
+└── logback.xml
+```
+
+## Release
+
+La versione applicativa è `1.8.7`. Le release pubblicano il JAR `DiscordBotV2.jar` e il relativo
+tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.
