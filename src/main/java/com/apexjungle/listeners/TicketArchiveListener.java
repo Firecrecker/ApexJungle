@@ -1,6 +1,7 @@
 package com.apexjungle.listeners;
 
 import com.apexjungle.Bot;
+import com.apexjungle.services.TicketService;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 
@@ -9,7 +10,7 @@ public class TicketArchiveListener extends ListenerAdapter {
     public void onMessageReceived(MessageReceivedEvent event) {
         if (!event.isFromGuild()) return;
         if (event.getAuthor().isBot()) return;
-        if (!Bot.get().config().bot().ticketArchiveEnabled()) return;
+        if (!TicketService.getConfiguredArchiveEnabled(event.getGuild().getId())) return;
 
         try {
             var ticket = Bot.get().tickets().findByChannel(event.getChannel().getId());

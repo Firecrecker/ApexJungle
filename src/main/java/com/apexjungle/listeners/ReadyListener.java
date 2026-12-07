@@ -44,15 +44,16 @@ public class ReadyListener extends ListenerAdapter {
     }
 
     private void scheduleInactiveTicketCheck(net.dv8tion.jda.api.JDA jda) {
-        long hours = Bot.get().config().bot().ticketInactiveCloseHours();
         Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "ApexJungle-inactive-tickets");
             thread.setDaemon(true);
             return thread;
         }).scheduleWithFixedDelay(() -> {
-            long cutoff = System.currentTimeMillis() / 1000L - hours * 3600L;
             for (Guild guild : jda.getGuilds()) {
                 try {
+                    long hours = com.apexjungle.services.TicketService
+                            .getConfiguredInactiveHours(guild.getId());
+                    long cutoff = System.currentTimeMillis() / 1000L - hours * 3600L;
                     var tickets = Bot.get().tickets().findOpenTickets(guild.getId());
                     for (var ticket : tickets) {
                         var channel = guild.getTextChannelById(ticket.channelId());

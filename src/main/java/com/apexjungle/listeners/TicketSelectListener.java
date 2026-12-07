@@ -116,6 +116,7 @@ public class TicketSelectListener extends ListenerAdapter {
                     .setRequired(true).setMinLength(10).setMaxLength(500).build()));
             int index = 1;
             for (String question : TicketService.getCustomQuestions(
+                    event.getGuild().getId(),
                     com.apexjungle.Bot.get().config().bot(), type)) {
                 if (rows.size() >= 5) break;
                 rows.add(ActionRow.of(TextInput.create("ticket_question_" + index,
@@ -159,7 +160,7 @@ public class TicketSelectListener extends ListenerAdapter {
         }
         TextChannel channel = result.channel();
 
-        String staffRoleId = com.apexjungle.Bot.get().config().bot().staffRoleId();
+        String staffRoleId = TicketService.getConfiguredStaffRoleId(event.getGuild().getId());
 
         EmbedBuilder eb = new EmbedBuilder()
                 .setTitle("🎫 Ticket Aperto")

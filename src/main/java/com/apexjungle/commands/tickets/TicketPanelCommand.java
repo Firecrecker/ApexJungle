@@ -9,6 +9,8 @@ import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
+import java.util.ArrayList;
+import java.util.List;
 
 public class TicketPanelCommand extends AbstractCommand {
 
@@ -37,17 +39,31 @@ public class TicketPanelCommand extends AbstractCommand {
                 )
                 .setFooter("by ApexJungle");
 
-        StringSelectMenu menu = StringSelectMenu.create("ticket:select")
-                .setPlaceholder("Scegli il tipo di supporto...")
-                .addOption("Supporto Generale", "supporto_generale",
-                        "Per domande o problemi generici", Emoji.fromUnicode("📩"))
-                .addOption("Report User", "report_user",
-                        "Segnala un utente per comportamenti scorretti", Emoji.fromUnicode("⚠️"))
-                .addOption("Supporto Minecraft", "supporto_minecraft",
-                        "Aiuto tecnico o problemi col server", Emoji.fromUnicode("⛏️"))
-                .addOption("Altro", "altro",
-                        "Richieste che non rientrano nelle categorie sopra", Emoji.fromUnicode("❓"))
-                .build();
+        StringSelectMenu.Builder menuBuilder = StringSelectMenu.create("ticket:select")
+                .setPlaceholder("Scegli il tipo di supporto...");
+        try {
+            var categories = com.apexjungle.Bot.get().tickets()
+                    .listCategories(event.getGuild().getId());
+            if (categories.isEmpty()) {
+                menuBuilder
+                        .addOption("Supporto Generale", "supporto_generale",
+                                "Per domande o problemi generici", Emoji.fromUnicode("📩"))
+                        .addOption("Report User", "report_user",
+                                "Segnala un utente per comportamenti scorretti", Emoji.fromUnicode("⚠️"))
+                        .addOption("Supporto Minecraft", "supporto_minecraft",
+                                "Aiuto tecnico o problemi col server", Emoji.fromUnicode("⛏️"))
+                        .addOption("Altro", "altro",
+                                "Richieste che non rientrano nelle categorie sopra", Emoji.fromUnicode("❓"));
+            } else {
+                for (var category : categories) {
+                    menuBuilder.addOption(category.label(), category.key(),
+                            null, Emoji.fromFormatted(category.emoji()));
+                }
+            }
+        } catch (Exception error) {
+            error(event, "Impossibile leggere le categorie ticket."); return;
+        }
+        StringSelectMenu menu = menuBuilder.build();
 
         event.getChannel().sendMessageEmbeds(eb.build())
                 .addActionRow(menu)

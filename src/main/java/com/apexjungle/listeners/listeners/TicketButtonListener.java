@@ -7,6 +7,10 @@ import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.interactions.components.ActionRow;
+import net.dv8tion.jda.api.interactions.components.text.TextInput;
+import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
+import net.dv8tion.jda.api.interactions.modals.Modal;
 
 public class TicketButtonListener extends ListenerAdapter {
 
@@ -15,6 +19,10 @@ public class TicketButtonListener extends ListenerAdapter {
     @Override
     public void onButtonInteraction(ButtonInteractionEvent event) {
         if (event.getGuild() == null || event.getMember() == null) return;
+        if (event.getComponentId().startsWith("ticketconfig:")) {
+            handleTicketConfig(event);
+            return;
+        }
         if (event.getComponentId().equals("ticket:claim-button")
                 || event.getComponentId().equals("ticket:release-button")
                 || event.getComponentId().equals("ticket:transcript-button")) {
@@ -29,7 +37,7 @@ public class TicketButtonListener extends ListenerAdapter {
         if (member == null) return;
 
         // Verifica ruolo staff o admin
-        String staffRoleId = Bot.get().config().bot().staffRoleId();
+        String staffRoleId = TicketService.getConfiguredStaffRoleId(event.getGuild().getId());
         boolean isStaff = (staffRoleId != null && !staffRoleId.isBlank() &&
                 member.getRoles().stream().anyMatch(r -> r.getId().equals(staffRoleId)));
         boolean isAdmin = member.hasPermission(Permission.ADMINISTRATOR);
@@ -68,9 +76,60 @@ public class TicketButtonListener extends ListenerAdapter {
         ticketService.scheduleDelete(channel, 5);
     }
 
+    private void handleTicketConfig(ButtonInteractionEvent event) {
+        if (!event.getMember().hasPermission(Permission.ADMINISTRATOR)) {
+            event.reply("❌ Solo gli amministratori possono configurare i ticket.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        String section = event.getComponentId().substring("ticketconfig:".length());
+        if (section.equals("general")) {
+            Modal modal = Modal.create("ticketconfig:save:general", "Configurazione generale ticket")
+                    .addComponents(
+                            ActionRow.of(TextInput.create("staff_role_id", "ID ruolo staff",
+                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20).build()),
+                            ActionRow.of(TextInput.create("log_channel_id", "ID canale log",
+                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20).build()),
+                            ActionRow.of(TextInput.create("archive_enabled", "Archivio messaggi (true/false)",
+                                    TextInputStyle.SHORT).setRequired(true).setValue("true").setMaxLength(5).build()),
+                            ActionRow.of(TextInput.create("dm_enabled", "Ticket via DM (true/false)",
+                                    TextInputStyle.SHORT).setRequired(true).setValue("true").setMaxLength(5).build()),
+                            ActionRow.of(TextInput.create("inactive_hours", "Ore inattività prima chiusura",
+                                    TextInputStyle.SHORT).setRequired(true).setValue("168").setMaxLength(6).build()))
+                    .build();
+            event.replyModal(modal).queue();
+            return;
+        }
+
+        String label = switch (section) {
+            case "support" -> "Supporto Generale";
+            case "report" -> "Report User";
+            case "minecraft" -> "Supporto Minecraft";
+            default -> "Altro";
+        };
+        Modal modal = Modal.create("ticketconfig:save:" + section, "Categoria " + label)
+                .addComponents(
+                        ActionRow.of(TextInput.create("label", "Nome categoria",
+                                TextInputStyle.SHORT).setRequired(true).setValue(label).setMaxLength(100).build()),
+                        ActionRow.of(TextInput.create("emoji", "Emoji",
+                                TextInputStyle.SHORT).setRequired(true).setValue(
+                                section.equals("support") ? "📩" :
+                                        section.equals("report") ? "⚠️" :
+                                                section.equals("minecraft") ? "⛏️" : "❓")
+                                .setMaxLength(40).build()),
+                        ActionRow.of(TextInput.create("category_id", "ID categoria Discord",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                        ActionRow.of(TextInput.create("transcript_channel_id", "ID canale transcript",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                        ActionRow.of(TextInput.create("questions", "Domande pre-ticket separate da ;",
+                                TextInputStyle.PARAGRAPH).setRequired(false).setMaxLength(4000).build()))
+                .build();
+        event.replyModal(modal).queue();
+    }
+
     private void handleTicketControl(ButtonInteractionEvent event) {
         Member member = event.getMember();
-        String staffRoleId = Bot.get().config().bot().staffRoleId();
+        String staffRoleId = TicketService.getConfiguredStaffRoleId(event.getGuild().getId());
         boolean isStaff = staffRoleId != null && !staffRoleId.isBlank()
                 && member.getRoles().stream().anyMatch(role -> role.getId().equals(staffRoleId));
         boolean isAdmin = member.hasPermission(Permission.ADMINISTRATOR);

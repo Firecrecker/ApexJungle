@@ -33,7 +33,7 @@ public class TicketCloseCommand extends AbstractCommand {
         if (member == null) { error(event, "Errore: membro non trovato."); return; }
 
         // Verifica ruolo staff
-        String staffRoleId = Bot.get().config().bot().staffRoleId();
+        String staffRoleId = TicketService.getConfiguredStaffRoleId(event.getGuild().getId());
         boolean isStaff = (staffRoleId != null && !staffRoleId.isBlank() &&
                 member.getRoles().stream().anyMatch(r -> r.getId().equals(staffRoleId)));
         boolean isAdmin = member.hasPermission(Permission.ADMINISTRATOR);

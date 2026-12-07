@@ -57,16 +57,18 @@ Le impostazioni principali sono:
 | `DISCORD_TOKEN` | Token del bot, obbligatorio |
 | `OWNER_ID` | ID dell'utente proprietario |
 | `DATABASE_PATH` | Percorso del database SQLite |
-| `STAFF_ROLE_ID` | Ruolo staff che gestisce i ticket |
-| `TICKET_LOG_CHANNEL` | Canale opzionale dei log ticket |
-| `TICKET_CATEGORY_*` | ID delle quattro categorie Discord dei ticket |
-| `TRANSCRIPT_CHANNEL_*` | ID dei canali in cui salvare i transcript |
-
-Il bot non crea automaticamente categorie o canali transcript: gli ID devono riferirsi a oggetti
-Discord esistenti nella stessa guild. Se un ticket viene aperto in un'altra guild, categoria e
-ruolo devono essere configurati correttamente tramite `.env`.
-
 Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitignore`.
+
+## Configurazione ticket da Discord
+
+L'amministratore può usare `/ticket-config` e scegliere nel pannello:
+
+- **Generali**: ruolo staff, canale log, archivio messaggi, ticket via DM e ore di inattività.
+- **Supporto / Report / Minecraft / Altro**: nome, emoji, categoria Discord, canale transcript
+  e domande pre-ticket (separate da `;`).
+
+La configurazione viene validata e salvata nel database SQLite. Le ID Discord non sono più
+necessarie nel `.env`; il bot usa esclusivamente gli ID salvati dal pannello.
 
 ## Comandi disponibili
 
@@ -75,6 +77,7 @@ Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitigno
 | Comando | Permesso | Descrizione |
 |---|---|---|
 | `/ticket` | Amministratore | Invia il pannello persistente di apertura ticket |
+| `/ticket-config` | Amministratore | Configura categorie, staff, log, DM, archivio e inattività |
 | `/close` | Staff o amministratore | Salva il transcript e chiude il ticket corrente |
 | `/claim` | Staff o amministratore | Prende in gestione il ticket corrente |
 | `/release` | Staff o amministratore | Rilascia il ticket allo staff |
@@ -99,8 +102,8 @@ Le categorie non-report chiedono un argomento tramite modale prima della creazio
 aperto mostra pulsanti per claim, release, transcript e chiusura. Lo staff può anche usare i
 comandi `/transfer` e `/move` per organizzare i ticket tra membri e categorie.
 Messaggi, allegati testuali e riferimenti vengono archiviati nel database SQLite.
-I ticket possono essere aperti anche tramite DM, se `TICKET_DM_ENABLED=true`.
-La chiusura automatica degli ticket inattivi è configurabile con `TICKET_INACTIVE_CLOSE_HOURS`.
+I ticket possono essere aperti anche tramite DM dalla configurazione generale.
+La chiusura automatica degli ticket inattivi è configurabile dal pannello `/ticket-config`.
 
 Il canale viene eliminato solo dopo la chiusura riuscita. Se il transcript non può essere creato,
 inviato o supera 8 MiB, il ticket resta aperto.
@@ -184,5 +187,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.2.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.3.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

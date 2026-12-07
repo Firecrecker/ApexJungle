@@ -35,6 +35,25 @@ CREATE TABLE IF NOT EXISTS tickets (
 CREATE INDEX IF NOT EXISTS idx_tickets_guild ON tickets(guild_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_user ON tickets(guild_id, user_id, status);
 
+CREATE TABLE IF NOT EXISTS ticket_categories (
+    guild_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    label TEXT NOT NULL,
+    emoji TEXT,
+    discord_category_id TEXT NOT NULL,
+    transcript_channel_id TEXT,
+    active INTEGER NOT NULL DEFAULT 1,
+    display_order INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY(guild_id, key)
+);
+
+CREATE TABLE IF NOT EXISTS ticket_settings (
+    guild_id TEXT NOT NULL,
+    key TEXT NOT NULL,
+    value TEXT,
+    PRIMARY KEY(guild_id, key)
+);
+
 CREATE TABLE IF NOT EXISTS ticket_counters (
     guild_id TEXT PRIMARY KEY,
     last_number INTEGER NOT NULL DEFAULT 0

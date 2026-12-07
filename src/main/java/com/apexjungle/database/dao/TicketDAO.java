@@ -3,6 +3,7 @@ package com.apexjungle.database.dao;
 
 import com.apexjungle.database.model.Ticket;
 import com.apexjungle.database.model.TicketMessage;
+import com.apexjungle.database.model.TicketCategory;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -194,6 +195,92 @@ public class TicketDAO {
             ps.setString(2, name.toLowerCase(Locale.ROOT));
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) return Optional.of(rs.getString("content"));
+            }
+        }
+        return Optional.empty();
+    }
+
+    public void saveCategory(TicketCategory category) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO ticket_categories(guild_id,key,label,emoji,discord_category_id,transcript_channel_id,active,display_order) " +
+                             "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(guild_id,key) DO UPDATE SET " +
+                             "label=excluded.label, emoji=excluded.emoji, discord_category_id=excluded.discord_category_id, " +
+                             "transcript_channel_id=excluded.transcript_channel_id, active=excluded.active, display_order=excluded.display_order")) {
+            ps.setString(1, category.guildId());
+            ps.setString(2, category.key());
+            ps.setString(3, category.label());
+            ps.setString(4, category.emoji());
+            ps.setString(5, category.discordCategoryId());
+            ps.setString(6, category.transcriptChannelId());
+            ps.setInt(7, category.active() ? 1 : 0);
+            ps.setInt(8, category.displayOrder());
+            ps.executeUpdate();
+        }
+    }
+
+    public Optional<TicketCategory> findCategory(String guildId, String key) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT * FROM ticket_categories WHERE guild_id=? AND key=?")) {
+            ps.setString(1, guildId);
+            ps.setString(2, key);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new TicketCategory(
+                            rs.getString("guild_id"), rs.getString("key"),
+                            rs.getString("label"), rs.getString("emoji"),
+                            rs.getString("discord_category_id"),
+                            rs.getString("transcript_channel_id"),
+                            rs.getInt("active") == 1,
+                            rs.getInt("display_order")));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    public List<TicketCategory> listCategories(String guildId) throws SQLException {
+        List<TicketCategory> out = new ArrayList<>();
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT * FROM ticket_categories WHERE guild_id=? AND active=1 ORDER BY display_order")) {
+            ps.setString(1, guildId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new TicketCategory(
+                            rs.getString("guild_id"), rs.getString("key"),
+                            rs.getString("label"), rs.getString("emoji"),
+                            rs.getString("discord_category_id"),
+                            rs.getString("transcript_channel_id"),
+                            rs.getInt("active") == 1,
+                            rs.getInt("display_order")));
+                }
+            }
+        }
+        return out;
+    }
+
+    public void saveSetting(String guildId, String key, String value) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO ticket_settings(guild_id,key,value) VALUES(?,?,?) " +
+                             "ON CONFLICT(guild_id,key) DO UPDATE SET value=excluded.value")) {
+            ps.setString(1, guildId);
+            ps.setString(2, key);
+            ps.setString(3, value);
+            ps.executeUpdate();
+        }
+    }
+
+    public Optional<String> getSetting(String guildId, String key) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT value FROM ticket_settings WHERE guild_id=? AND key=?")) {
+            ps.setString(1, guildId);
+            ps.setString(2, key);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(rs.getString("value"));
             }
         }
         return Optional.empty();

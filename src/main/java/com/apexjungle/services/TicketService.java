@@ -58,9 +58,49 @@ public class TicketService {
     public static boolean isStaff(Member member) {
         if (member == null) return false;
         if (member.hasPermission(Permission.ADMINISTRATOR)) return true;
-        String staffRoleId = Bot.get().config().bot().staffRoleId();
+        String staffRoleId = getConfiguredStaffRoleId(member.getGuild().getId());
         return staffRoleId != null && !staffRoleId.isBlank()
                 && member.getRoles().stream().anyMatch(role -> role.getId().equals(staffRoleId));
+    }
+
+    public static String getConfiguredStaffRoleId(String guildId) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "staff_role_id");
+            if (setting.isPresent() && !setting.get().isBlank()) return setting.get();
+        } catch (Exception ignored) {}
+        return Bot.get().config().bot().staffRoleId();
+    }
+
+    public static String getConfiguredLogChannelId(String guildId) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "log_channel_id");
+            if (setting.isPresent() && !setting.get().isBlank()) return setting.get();
+        } catch (Exception ignored) {}
+        return Bot.get().config().bot().ticketLogChannel();
+    }
+
+    public static boolean getConfiguredArchiveEnabled(String guildId) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "archive_enabled");
+            if (setting.isPresent()) return setting.get().equalsIgnoreCase("true");
+        } catch (Exception ignored) {}
+        return Bot.get().config().bot().ticketArchiveEnabled();
+    }
+
+    public static boolean getConfiguredDmEnabled(String guildId) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "dm_enabled");
+            if (setting.isPresent()) return setting.get().equalsIgnoreCase("true");
+        } catch (Exception ignored) {}
+        return Bot.get().config().bot().ticketDmEnabled();
+    }
+
+    public static int getConfiguredInactiveHours(String guildId) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "inactive_hours");
+            if (setting.isPresent()) return Integer.parseInt(setting.get());
+        } catch (Exception ignored) {}
+        return Bot.get().config().bot().ticketInactiveCloseHours();
     }
 
     public static CategoryInfo getInfo(BotConfig cfg, CategoryType type) {
@@ -70,6 +110,17 @@ public class TicketService {
             case MINECRAFT -> new CategoryInfo(cfg.ticketCategoryMinecraft(), cfg.transcriptChannelMinecraft());
             case OTHER -> new CategoryInfo(cfg.ticketCategoryOther(), cfg.transcriptChannelOther());
         };
+    }
+
+    public static CategoryInfo getInfo(String guildId, BotConfig cfg, CategoryType type) {
+        try {
+            var category = Bot.get().tickets().findCategory(guildId, type.key);
+            if (category.isPresent()) {
+                return new CategoryInfo(category.get().discordCategoryId(),
+                        category.get().transcriptChannelId());
+            }
+        } catch (Exception ignored) {}
+        return getInfo(cfg, type);
     }
 
     public static List<String> getCustomQuestions(BotConfig cfg, CategoryType type) {
@@ -85,6 +136,21 @@ public class TicketService {
                 .filter(value -> !value.isBlank())
                 .limit(5)
                 .toList();
+    }
+
+    public static List<String> getCustomQuestions(String guildId, BotConfig cfg, CategoryType type) {
+        try {
+            var setting = Bot.get().tickets().getSetting(guildId, "questions:" + type.key);
+            if (setting.isPresent()) {
+                if (setting.get().isBlank()) return List.of();
+                return java.util.Arrays.stream(setting.get().split(";"))
+                        .map(String::trim)
+                        .filter(value -> !value.isBlank())
+                        .limit(5)
+                        .toList();
+            }
+        } catch (Exception ignored) {}
+        return getCustomQuestions(cfg, type);
     }
 
     public TicketCreationResult createTicket(Guild guild, Member member, CategoryType type) {
@@ -151,7 +217,8 @@ public class TicketService {
 
     public boolean moveTicket(TextChannel channel, CategoryType type) {
         try {
-            String categoryId = getInfo(Bot.get().config().bot(), type).categoryId();
+            String categoryId = getInfo(channel.getGuild().getId(),
+                    Bot.get().config().bot(), type).categoryId();
             Category category = categoryId == null ? null : channel.getGuild().getCategoryById(categoryId);
             if (category == null) return false;
             Bot.get().tickets().move(channel.getId(), type.key);
@@ -199,7 +266,7 @@ public class TicketService {
             return null;
         }
 
-        CategoryInfo info = getInfo(cfg, type);
+        CategoryInfo info = getInfo(guild.getId(), cfg, type);
         if (info.categoryId() == null || info.categoryId().isBlank()) {
             log.error("Categoria ticket non configurata per {}. Impostare TICKET_CATEGORY_{} con l'ID della categoria Discord esistente.",
                     type.key, type.name());
@@ -212,14 +279,15 @@ public class TicketService {
             return null;
         }
 
-        if (cfg.staffRoleId() == null || cfg.staffRoleId().isBlank()) {
+        String staffRoleId = getConfiguredStaffRoleId(guild.getId());
+        if (staffRoleId == null || staffRoleId.isBlank()) {
             log.error("Ruolo staff non configurato. Impostare STAFF_ROLE_ID prima di creare ticket.");
             return null;
         }
-        Role staffRole = guild.getRoleById(cfg.staffRoleId());
+        Role staffRole = guild.getRoleById(staffRoleId);
         if (staffRole == null) {
             log.error("Ruolo staff {} non trovato nella guild {}",
-                    cfg.staffRoleId(), guild.getId());
+                    staffRoleId, guild.getId());
             return null;
         }
 
@@ -289,7 +357,7 @@ public class TicketService {
 
     public boolean sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
         BotConfig cfg = Bot.get().config().bot();
-        CategoryInfo info = getInfo(cfg, type);
+        CategoryInfo info = getInfo(guild.getId(), cfg, type);
         if (info.transcriptChannelId() == null || info.transcriptChannelId().isBlank()) {
             log.error("Canale transcript non configurato per {}. Impostare TRANSCRIPT_CHANNEL_{} con l'ID del canale Discord.",
                     type.key, type.name());
@@ -341,8 +409,9 @@ public class TicketService {
 
     public void logTicketOpen(Guild guild, User user, CategoryType type, TextChannel channel) {
         BotConfig cfg = Bot.get().config().bot();
-        if (cfg.ticketLogChannel() == null || cfg.ticketLogChannel().isBlank()) return;
-        TextChannel logChannel = guild.getTextChannelById(cfg.ticketLogChannel());
+        String logChannelId = getConfiguredLogChannelId(guild.getId());
+        if (logChannelId == null || logChannelId.isBlank()) return;
+        TextChannel logChannel = guild.getTextChannelById(logChannelId);
         if (logChannel == null) return;
 
         EmbedBuilder eb = new EmbedBuilder()
@@ -369,8 +438,9 @@ public class TicketService {
         }
 
         BotConfig cfg = Bot.get().config().bot();
-        if (cfg.ticketLogChannel() != null && !cfg.ticketLogChannel().isBlank()) {
-            TextChannel logChannel = guild.getTextChannelById(cfg.ticketLogChannel());
+        String logChannelId = getConfiguredLogChannelId(guild.getId());
+        if (logChannelId != null && !logChannelId.isBlank()) {
+            TextChannel logChannel = guild.getTextChannelById(logChannelId);
             if (logChannel != null) {
                 EmbedBuilder eb = new EmbedBuilder()
                         .setTitle("📤 Ticket Chiuso")
@@ -404,7 +474,7 @@ public class TicketService {
         if (channel.getParentCategory() != null) {
             String parentId = channel.getParentCategory().getId();
             for (CategoryType t : CategoryType.values()) {
-                if (parentId.equals(getInfo(cfg, t).categoryId())) return t;
+                if (parentId.equals(getInfo(channel.getGuild().getId(), cfg, t).categoryId())) return t;
             }
         }
 
@@ -425,7 +495,7 @@ public class TicketService {
         String parentId = channel.getParentCategory().getId();
         BotConfig cfg = Bot.get().config().bot();
         for (CategoryType type : CategoryType.values()) {
-            String categoryId = getInfo(cfg, type).categoryId();
+            String categoryId = getInfo(channel.getGuild().getId(), cfg, type).categoryId();
             if (categoryId != null && parentId.equals(categoryId)) return true;
         }
         return false;

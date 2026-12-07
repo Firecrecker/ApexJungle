@@ -28,6 +28,7 @@ import com.apexjungle.commands.tickets.TicketsListCommand;
 import com.apexjungle.commands.tickets.TicketHelpCommand;
 import com.apexjungle.commands.tickets.TicketTagCommand;
 import com.apexjungle.commands.tickets.ForceCloseTicketCommand;
+import com.apexjungle.commands.tickets.TicketConfigCommand;
 import com.apexjungle.commands.panels.SetupColorPanelCommand;
 import com.apexjungle.commands.panels.SetupGamesPanelCommand;
 import com.apexjungle.config.Config;
@@ -82,6 +83,7 @@ public final class Main {
             cmdManager.register(new TicketHelpCommand());
             cmdManager.register(new TicketTagCommand());
             cmdManager.register(new ForceCloseTicketCommand());
+            cmdManager.register(new TicketConfigCommand());
 
             // ---- Embed ----
             cmdManager.register(new EmbedCreateCommand());

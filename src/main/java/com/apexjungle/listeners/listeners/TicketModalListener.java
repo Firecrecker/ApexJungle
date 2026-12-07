@@ -1,5 +1,6 @@
 package com.apexjungle.listeners;
 
+import com.apexjungle.Bot;
 import com.apexjungle.services.TicketService;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -19,6 +20,10 @@ public class TicketModalListener extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(ModalInteractionEvent event) {
+        if (event.getModalId().startsWith("ticketconfig:save:")) {
+            handleTicketConfigSave(event);
+            return;
+        }
         if (event.getModalId().equals("ticket:topic-change-modal")) {
             handleTopicChange(event);
             return;
@@ -65,7 +70,7 @@ public class TicketModalListener extends ListenerAdapter {
         }
         TextChannel channel = result.channel();
 
-        String staffRoleId = com.apexjungle.Bot.get().config().bot().staffRoleId();
+        String staffRoleId = TicketService.getConfiguredStaffRoleId(event.getGuild().getId());
 
         // Embed con i dettagli della segnalazione
         EmbedBuilder eb = new EmbedBuilder()
@@ -91,6 +96,93 @@ public class TicketModalListener extends ListenerAdapter {
                 .setEphemeral(true).queue();
 
         log.info("Ticket report aperto da {} in {}", event.getUser().getName(), channel.getName());
+    }
+
+    private void handleTicketConfigSave(ModalInteractionEvent event) {
+        if (event.getGuild() == null || event.getMember() == null
+                || !event.getMember().hasPermission(net.dv8tion.jda.api.Permission.ADMINISTRATOR)) {
+            event.reply("❌ Solo gli amministratori possono configurare i ticket.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        String section = event.getModalId().substring("ticketconfig:save:".length());
+        try {
+            if (section.equals("general")) {
+                String staffRoleId = event.getValue("staff_role_id").getAsString().trim();
+                String logChannelId = event.getValue("log_channel_id").getAsString().trim();
+                if (!staffRoleId.isBlank() && event.getGuild().getRoleById(staffRoleId) == null) {
+                    event.reply("❌ Ruolo staff non trovato nel server.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                if (!logChannelId.isBlank()
+                        && event.getGuild().getTextChannelById(logChannelId) == null) {
+                    event.reply("❌ Canale log non trovato nel server.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                Bot.get().tickets().saveSetting(event.getGuild().getId(), "staff_role_id", staffRoleId);
+                Bot.get().tickets().saveSetting(event.getGuild().getId(), "log_channel_id", logChannelId);
+                Bot.get().tickets().saveSetting(event.getGuild().getId(), "archive_enabled",
+                        event.getValue("archive_enabled").getAsString().trim());
+                Bot.get().tickets().saveSetting(event.getGuild().getId(), "dm_enabled",
+                        event.getValue("dm_enabled").getAsString().trim());
+                String inactive = event.getValue("inactive_hours").getAsString().trim();
+                int hours;
+                try {
+                    hours = Integer.parseInt(inactive);
+                    if (hours <= 0) throw new NumberFormatException();
+                } catch (NumberFormatException error) {
+                    event.reply("❌ Ore inattività non valide.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
+                Bot.get().tickets().saveSetting(event.getGuild().getId(), "inactive_hours",
+                        String.valueOf(hours));
+                event.reply("✅ Impostazioni generali ticket salvate.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+
+            String key = switch (section) {
+                case "support" -> "supporto_generale";
+                case "report" -> "report_user";
+                case "minecraft" -> "supporto_minecraft";
+                default -> "altro";
+            };
+            String label = event.getValue("label").getAsString().trim();
+            String emoji = event.getValue("emoji").getAsString().trim();
+            String categoryId = event.getValue("category_id").getAsString().trim();
+            String transcriptId = event.getValue("transcript_channel_id").getAsString().trim();
+            if (event.getGuild().getCategoryById(categoryId) == null) {
+                event.reply("❌ Categoria Discord non trovata.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            if (event.getGuild().getTextChannelById(transcriptId) == null) {
+                event.reply("❌ Canale transcript non trovato.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            int order = switch (section) {
+                case "support" -> 1;
+                case "report" -> 2;
+                case "minecraft" -> 3;
+                default -> 4;
+            };
+            Bot.get().tickets().saveCategory(new com.apexjungle.database.model.TicketCategory(
+                    event.getGuild().getId(), key, label, emoji, categoryId, transcriptId, true, order));
+            String questions = event.getValue("questions") != null
+                    ? event.getValue("questions").getAsString().trim()
+                    : "";
+            Bot.get().tickets().saveSetting(event.getGuild().getId(),
+                    "questions:" + key, questions);
+            event.reply("✅ Categoria ticket `" + label + "` salvata.")
+                    .setEphemeral(true).queue();
+        } catch (Exception error) {
+            event.reply("❌ Errore salvando la configurazione ticket.")
+                    .setEphemeral(true).queue();
+        }
     }
 
     private void handleTopicChange(ModalInteractionEvent event) {
@@ -156,6 +248,7 @@ public class TicketModalListener extends ListenerAdapter {
                 .setTimestamp(java.time.Instant.now());
         int index = 1;
         for (String question : TicketService.getCustomQuestions(
+                event.getGuild().getId(),
                 com.apexjungle.Bot.get().config().bot(), type)) {
             String answer = event.getValue("ticket_question_" + index) != null
                     ? event.getValue("ticket_question_" + index).getAsString()
