@@ -40,7 +40,14 @@ public final class Config {
                 get(dotenv, "TRANSCRIPT_CHANNEL_SUPPORT", "1382820968287699054"),
                 get(dotenv, "TRANSCRIPT_CHANNEL_REPORT", "1382821175968665621"),
                 get(dotenv, "TRANSCRIPT_CHANNEL_MINECRAFT", "1382821283309420706"),
-                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "1382821394135388211")
+                get(dotenv, "TRANSCRIPT_CHANNEL_OTHER", "1382821394135388211"),
+                get(dotenv, "TICKET_ARCHIVE_ENABLED", "true").equalsIgnoreCase("true"),
+                get(dotenv, "TICKET_DM_ENABLED", "true").equalsIgnoreCase("true"),
+                parsePositiveInt(dotenv, "TICKET_INACTIVE_CLOSE_HOURS", 168),
+                get(dotenv, "TICKET_QUESTIONS_SUPPORT", ""),
+                get(dotenv, "TICKET_QUESTIONS_REPORT", ""),
+                get(dotenv, "TICKET_QUESTIONS_MINECRAFT", ""),
+                get(dotenv, "TICKET_QUESTIONS_OTHER", "")
         );
 
         instance = new Config(cfg);
@@ -68,6 +75,16 @@ public final class Config {
         String v = dotenv.get(key);
         if (v != null && !v.isBlank() && !v.startsWith("il_tuo_")) return v.trim();
         throw new IllegalStateException("Variabile mancante: " + key);
+    }
+
+    private static int parsePositiveInt(Dotenv dotenv, String key, int defaultValue) {
+        String value = get(dotenv, key, String.valueOf(defaultValue));
+        try {
+            int parsed = Integer.parseInt(value);
+            return parsed > 0 ? parsed : defaultValue;
+        } catch (NumberFormatException error) {
+            return defaultValue;
+        }
     }
 
     public BotConfig bot() {

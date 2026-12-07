@@ -34,7 +34,17 @@ public class TicketButtonListener extends ListenerAdapter {
                 member.getRoles().stream().anyMatch(r -> r.getId().equals(staffRoleId)));
         boolean isAdmin = member.hasPermission(Permission.ADMINISTRATOR);
 
-        if (!isStaff && !isAdmin) {
+        boolean isCreator = false;
+        if (event.getChannel() instanceof TextChannel channel) {
+            try {
+                var ticket = Bot.get().tickets().findByChannel(channel.getId());
+                isCreator = ticket.isPresent()
+                        && ticket.get().userId().equals(event.getUser().getId());
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (!isStaff && !isAdmin && !isCreator) {
             event.reply("❌ Non hai i permessi per chiudere il ticket.").setEphemeral(true).queue();
             return;
         }

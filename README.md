@@ -27,8 +27,8 @@ giveaway, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` prese
 - Un'applicazione Discord con bot creata nel Developer Portal.
 - Permesso `Manage Roles` sul ruolo del bot per i pannelli ruolo.
 - Permessi `Manage Channels` e `Manage Roles` per la creazione e gestione dei ticket.
-- Intents privilegiati non necessari; il bot usa solo le informazioni degli eventi slash e dei
-  componenti Discord.
+- Intent privilegiato `Message Content Intent` necessario per archiviare i messaggi dei ticket.
+- Intent `Server Members Intent` necessario per recuperare membri nei ticket e nei menu contestuali.
 
 ## Configurazione
 
@@ -81,6 +81,15 @@ Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitigno
 | `/transfer` | Staff o amministratore | Trasferisce il claim a un membro dello staff |
 | `/move` | Staff o amministratore | Sposta il ticket tra le categorie |
 | `/transcript` | Staff o amministratore | Invia il transcript del ticket senza chiuderlo |
+| `/new` | Qualsiasi membro | Apre un ticket con selezione categoria |
+| `/add` | Staff o membro autorizzato | Aggiunge un membro al ticket |
+| `/remove` | Staff o membro autorizzato | Rimuove un membro dal ticket |
+| `/topic` | Staff o membro | Cambia l'argomento tramite modale |
+| `/priority` | Staff | Imposta priorità alta, media o bassa |
+| `/tickets` | Qualsiasi membro | Elenca i ticket aperti propri |
+| `/force-close` | Staff | Chiude immediatamente un ticket con motivo |
+| `/tag` | Staff / membri | Invia o salva una risposta rapida |
+| `/ticket-help` | Qualsiasi membro | Mostra i comandi ticket |
 
 Ogni utente può avere un ticket aperto per categoria. I ticket si chiamano `utente-numero`,
 con numerazione globale per server conservata nel database. Il pannello ticket resta utilizzabile
@@ -89,6 +98,9 @@ dopo il riavvio del bot grazie agli ID componenti persistenti.
 Le categorie non-report chiedono un argomento tramite modale prima della creazione. Ogni ticket
 aperto mostra pulsanti per claim, release, transcript e chiusura. Lo staff può anche usare i
 comandi `/transfer` e `/move` per organizzare i ticket tra membri e categorie.
+Messaggi, allegati testuali e riferimenti vengono archiviati nel database SQLite.
+I ticket possono essere aperti anche tramite DM, se `TICKET_DM_ENABLED=true`.
+La chiusura automatica degli ticket inattivi è configurabile con `TICKET_INACTIVE_CLOSE_HOURS`.
 
 Il canale viene eliminato solo dopo la chiusura riuscita. Se il transcript non può essere creato,
 inviato o supera 8 MiB, il ticket resta aperto.
@@ -172,5 +184,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.1.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.2.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

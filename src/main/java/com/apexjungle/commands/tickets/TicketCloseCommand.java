@@ -7,6 +7,9 @@ import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
+import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
 
 public class TicketCloseCommand extends AbstractCommand {
 
@@ -15,6 +18,12 @@ public class TicketCloseCommand extends AbstractCommand {
     @Override public String name() { return "close"; }
     @Override public String description() { return "Chiude il ticket corrente e salva il transcript (solo staff)"; }
     @Override public String category() { return "Ticket"; }
+
+    @Override
+    public SlashCommandData build() {
+        return Commands.slash(name(), description())
+                .addOption(OptionType.STRING, "reason", "Motivo della chiusura", false);
+    }
 
     @Override
     public void execute(SlashCommandInteractionEvent event) {
@@ -54,6 +63,14 @@ public class TicketCloseCommand extends AbstractCommand {
             event.getHook().sendMessage("❌ Il transcript non è stato salvato o la chiusura non è riuscita. Il canale resta aperto; contatta un admin.")
                     .queue();
             return;
+        }
+        String reason = event.getOption("reason") != null
+                ? event.getOption("reason").getAsString()
+                : "Nessun motivo specificato";
+        try {
+            Bot.get().tickets().closeWithReason(channel.getId(), event.getUser().getId(), reason);
+        } catch (Exception ignored) {
+            // Il ticket è già stato chiuso dal flusso transcript.
         }
 
         event.getHook().sendMessage("✅ Ticket chiuso. Il canale verrà eliminato tra 5 secondi.").queue();

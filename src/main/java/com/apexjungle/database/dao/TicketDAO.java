@@ -12,6 +12,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class TicketDAO {
@@ -113,6 +114,89 @@ public class TicketDAO {
             ps.setString(1, channelId);
             ps.executeUpdate();
         }
+    }
+
+    public void setPriority(String channelId, String priority) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET priority=? WHERE channel_id=?")) {
+            ps.setString(1, priority);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void setTopic(String channelId, String topic) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET topic=? WHERE channel_id=?")) {
+            ps.setString(1, topic);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void touch(String channelId) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET last_activity=? WHERE channel_id=?")) {
+            ps.setLong(1, now);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void closeWithReason(String channelId, String closedBy, String reason) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET status='closed', closed_at=?, closed_reason=? WHERE channel_id=?")) {
+            ps.setLong(1, now);
+            ps.setString(2, reason);
+            ps.setString(3, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<Ticket> findOpenTickets(String guildId) throws SQLException {
+        List<Ticket> out = new ArrayList<>();
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT * FROM tickets WHERE guild_id=? AND status='open'")) {
+            ps.setString(1, guildId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) out.add(map(rs));
+            }
+        }
+        return out;
+    }
+
+    public void setTag(String guildId, String name, String content) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO ticket_tags(guild_id,name,content,created_at) VALUES(?,?,?,?) " +
+                             "ON CONFLICT(guild_id,name) DO UPDATE SET content=excluded.content")) {
+            ps.setString(1, guildId);
+            ps.setString(2, name.toLowerCase(Locale.ROOT));
+            ps.setString(3, content);
+            ps.setLong(4, now);
+            ps.executeUpdate();
+        }
+    }
+
+    public Optional<String> getTag(String guildId, String name) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT content FROM ticket_tags WHERE guild_id=? AND name=?")) {
+            ps.setString(1, guildId);
+            ps.setString(2, name.toLowerCase(Locale.ROOT));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(rs.getString("content"));
+            }
+        }
+        return Optional.empty();
     }
 
     public void move(String channelId, String category) throws SQLException {

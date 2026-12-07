@@ -19,10 +19,15 @@ public class TicketModalListener extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(ModalInteractionEvent event) {
+        if (event.getModalId().equals("ticket:topic-change-modal")) {
+            handleTopicChange(event);
+            return;
+        }
         if (event.getModalId().startsWith("ticket:topic-modal:")) {
             handleTopicModal(event);
             return;
         }
+
         if (!event.getModalId().equals("ticket:report-modal")) return;
 
         event.deferReply(true).queue();
@@ -88,6 +93,22 @@ public class TicketModalListener extends ListenerAdapter {
         log.info("Ticket report aperto da {} in {}", event.getUser().getName(), channel.getName());
     }
 
+    private void handleTopicChange(ModalInteractionEvent event) {
+        if (!(event.getChannel() instanceof TextChannel channel)
+                || !ticketService.isOpenTicketChannel(channel)) {
+            event.reply("❌ Usa questo comando dentro un ticket aperto.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        String topic = event.getValue("ticket_topic").getAsString();
+        if (!ticketService.setTicketTopic(channel, TicketService.escapeReportMentions(topic))) {
+            event.reply("❌ Impossibile cambiare l'argomento.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        event.reply("✅ Argomento aggiornato.").setEphemeral(true).queue();
+    }
+
     private void handleTopicModal(ModalInteractionEvent event) {
         if (event.getGuild() == null || event.getMember() == null) {
             event.reply("❌ I ticket possono essere aperti solo da un server.")
@@ -133,6 +154,15 @@ public class TicketModalListener extends ListenerAdapter {
                 .setColor(new Color(0x5865F2))
                 .setFooter("by ApexJungle")
                 .setTimestamp(java.time.Instant.now());
+        int index = 1;
+        for (String question : TicketService.getCustomQuestions(
+                com.apexjungle.Bot.get().config().bot(), type)) {
+            String answer = event.getValue("ticket_question_" + index) != null
+                    ? event.getValue("ticket_question_" + index).getAsString()
+                    : "Nessuna risposta";
+            eb.addField(question, TicketService.escapeReportMentions(answer), false);
+            index++;
+        }
         channel.sendMessageEmbeds(eb.build()).queue();
         ticketService.sendTicketControls(channel);
         ticketService.logTicketOpen(event.getGuild(), event.getUser(), type, channel);

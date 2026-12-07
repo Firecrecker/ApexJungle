@@ -1,0 +1,82 @@
+package com.apexjungle.listeners;
+
+import com.apexjungle.services.TicketService;
+import net.dv8tion.jda.api.events.interaction.command.MessageContextInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.command.UserContextInteractionEvent;
+import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.interactions.components.ActionRow;
+import net.dv8tion.jda.api.interactions.components.selections.StringSelectMenu;
+
+public class TicketContextListener extends ListenerAdapter {
+    @Override
+    public void onMessageContextInteraction(MessageContextInteractionEvent event) {
+        if (event.getName().equals("Pin message")) {
+            if (event.getGuild() == null || event.getMember() == null) return;
+            if (!(event.getChannel() instanceof net.dv8tion.jda.api.entities.channel.concrete.TextChannel channel)
+                    || !new TicketService().isOpenTicketChannel(channel)) {
+                event.reply("❌ Usa questo comando dentro un ticket.").setEphemeral(true).queue();
+                return;
+            }
+            event.getTarget().pin().queue(
+                    ok -> event.reply("📌 Messaggio fissato nel ticket.")
+                            .setEphemeral(true).queue(),
+                    error -> event.reply("❌ Impossibile fissare il messaggio.")
+                            .setEphemeral(true).queue());
+            return;
+        }
+        if (!event.getName().equals("Create a ticket from message")) return;
+        if (event.getGuild() == null || event.getMember() == null) return;
+        if (!TicketService.isStaff(event.getMember())) {
+            event.reply("❌ Solo lo staff può usare questo comando.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        var member = event.getGuild().retrieveMemberById(
+                event.getTarget().getAuthor().getId()).complete();
+        if (member == null) {
+            event.reply("❌ Mittente del messaggio non trovato nel server.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        var result = new TicketService().createTicket(
+                event.getGuild(), member, TicketService.CategoryType.REPORT);
+        if (result == null) {
+            event.reply("❌ Non riesco a creare il ticket report.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        result.channel().sendMessage(
+                        "⚠️ Ticket creato dal messaggio di " + member.getAsMention()
+                                + "\nRiferimento: " + event.getTarget().getJumpUrl())
+                .queue();
+        new TicketService().sendTicketControls(result.channel());
+        event.reply("✅ Ticket creato in " + result.channel().getAsMention())
+                .setEphemeral(true).queue();
+    }
+
+    @Override
+    public void onUserContextInteraction(UserContextInteractionEvent event) {
+        if (!event.getName().equals("Create a ticket for user")) return;
+        if (event.getGuild() == null || event.getMember() == null) return;
+        if (!TicketService.isStaff(event.getMember())) {
+            event.reply("❌ Solo lo staff può usare questo comando.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        StringSelectMenu menu = StringSelectMenu.create("ticket:context-for-user:" + event.getTarget().getId())
+                .setPlaceholder("Categoria per il ticket...")
+                .addOption("Supporto Generale", "supporto_generale")
+                .addOption("Report User", "report_user")
+                .addOption("Supporto Minecraft", "supporto_minecraft")
+                .addOption("Altro", "altro")
+                .setMinValues(1).setMaxValues(1).build();
+        event.reply("🎫 " + event.getMember().getAsMention()
+                        + " vuole aprire un ticket per " + event.getTarget().getAsMention()
+                        + ". Seleziona la categoria:")
+                .addComponents(ActionRow.of(menu))
+                .setEphemeral(false)
+                .queue();
+    }
+}

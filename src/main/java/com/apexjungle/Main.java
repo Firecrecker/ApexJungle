@@ -19,6 +19,15 @@ import com.apexjungle.commands.tickets.TicketReleaseCommand;
 import com.apexjungle.commands.tickets.TicketTransferCommand;
 import com.apexjungle.commands.tickets.TicketMoveCommand;
 import com.apexjungle.commands.tickets.TicketTranscriptCommand;
+import com.apexjungle.commands.tickets.NewTicketCommand;
+import com.apexjungle.commands.tickets.TicketAddCommand;
+import com.apexjungle.commands.tickets.TicketRemoveCommand;
+import com.apexjungle.commands.tickets.TicketTopicCommand;
+import com.apexjungle.commands.tickets.TicketPriorityCommand;
+import com.apexjungle.commands.tickets.TicketsListCommand;
+import com.apexjungle.commands.tickets.TicketHelpCommand;
+import com.apexjungle.commands.tickets.TicketTagCommand;
+import com.apexjungle.commands.tickets.ForceCloseTicketCommand;
 import com.apexjungle.commands.panels.SetupColorPanelCommand;
 import com.apexjungle.commands.panels.SetupGamesPanelCommand;
 import com.apexjungle.config.Config;
@@ -28,6 +37,9 @@ import com.apexjungle.listeners.TicketButtonListener;
 import com.apexjungle.listeners.TicketModalListener;
 import com.apexjungle.listeners.TicketSelectListener;
 import com.apexjungle.listeners.RolePanelListener;
+import com.apexjungle.listeners.TicketDmListener;
+import com.apexjungle.listeners.TicketArchiveListener;
+import com.apexjungle.listeners.TicketContextListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -61,6 +73,15 @@ public final class Main {
             cmdManager.register(new TicketTransferCommand());
             cmdManager.register(new TicketMoveCommand());
             cmdManager.register(new TicketTranscriptCommand());
+            cmdManager.register(new NewTicketCommand());
+            cmdManager.register(new TicketAddCommand());
+            cmdManager.register(new TicketRemoveCommand());
+            cmdManager.register(new TicketTopicCommand());
+            cmdManager.register(new TicketPriorityCommand());
+            cmdManager.register(new TicketsListCommand());
+            cmdManager.register(new TicketHelpCommand());
+            cmdManager.register(new TicketTagCommand());
+            cmdManager.register(new ForceCloseTicketCommand());
 
             // ---- Embed ----
             cmdManager.register(new EmbedCreateCommand());
@@ -81,7 +102,11 @@ public final class Main {
 
             log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
 
-            EnumSet<GatewayIntent> intents = EnumSet.noneOf(GatewayIntent.class);
+            EnumSet<GatewayIntent> intents = EnumSet.of(
+                    GatewayIntent.GUILD_MESSAGES,
+                    GatewayIntent.MESSAGE_CONTENT,
+                    GatewayIntent.DIRECT_MESSAGES
+            );
 
             JDA jda = JDABuilder.create(config.bot().token(), intents)
                     .addEventListeners(
@@ -90,7 +115,10 @@ public final class Main {
                             new TicketSelectListener(),
                             new TicketModalListener(),
                             new TicketButtonListener(),
-                            new RolePanelListener()
+                            new RolePanelListener(),
+                            new TicketDmListener(),
+                            new TicketArchiveListener(),
+                            new TicketContextListener()
                     )
                     .build();
 

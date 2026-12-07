@@ -4,6 +4,7 @@ import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.interactions.commands.build.SlashCommandData;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -36,7 +37,12 @@ public class CommandManager {
     }
 
     public void publishGlobal(JDA jda) {
-        jda.updateCommands().addCommands(buildAll()).queue(
+        jda.updateCommands().addCommands(buildAll())
+                .addCommands(
+                        Commands.message("Create a ticket from message"),
+                        Commands.message("Pin message"),
+                        Commands.user("Create a ticket for user"))
+                .queue(
                 ok -> {
                     log.info("Comandi pubblicati GLOBALMENTE: {}", commands.size());
                     removeLegacyMusicCommands(jda);

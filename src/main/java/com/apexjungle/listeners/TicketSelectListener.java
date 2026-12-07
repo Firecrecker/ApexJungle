@@ -10,6 +10,9 @@ import net.dv8tion.jda.api.interactions.components.buttons.Button;
 import net.dv8tion.jda.api.interactions.components.text.TextInput;
 import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
 import net.dv8tion.jda.api.interactions.modals.Modal;
+import net.dv8tion.jda.api.interactions.components.text.TextInput;
+import net.dv8tion.jda.api.interactions.components.text.TextInputStyle;
+import net.dv8tion.jda.api.interactions.modals.Modal;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -20,7 +23,50 @@ public class TicketSelectListener extends ListenerAdapter {
 
     @Override
     public void onStringSelectInteraction(StringSelectInteractionEvent event) {
+        if (event.getComponentId().startsWith("ticket:context-for-user:")) {
+            handleContextForUser(event);
+            return;
+        }
         if (!event.getComponentId().equals("ticket:select")) return;
+
+        if (event.getGuild() == null) {
+            var guild = event.getJDA().getGuildCache().stream().findFirst().orElse(null);
+            if (guild == null) {
+                event.reply("❌ Nessun server disponibile per creare il ticket.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            var member = guild.retrieveMemberById(event.getUser().getId()).complete();
+            if (member == null) {
+                event.reply("❌ Devi essere membro del server per aprire un ticket.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            String key = event.getValues().get(0);
+            TicketService.CategoryType type = switch (key) {
+                case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
+                case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
+                case "altro" -> TicketService.CategoryType.OTHER;
+                default -> TicketService.CategoryType.REPORT;
+            };
+            event.deferReply(true).queue();
+            TicketService.TicketCreationResult result =
+                    ticketService.createTicket(guild, member, type);
+            if (result == null) {
+                event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
+                        .setEphemeral(true).queue();
+            } else if (!result.created()) {
+                event.getHook().sendMessage("Hai già un ticket aperto: "
+                                + result.channel().getAsMention())
+                        .setEphemeral(true).queue();
+            } else {
+                result.channel().sendMessage("Ticket aperto da " + event.getUser().getAsMention()).queue();
+                ticketService.sendTicketControls(result.channel());
+                event.getHook().sendMessage("✅ Ticket aperto in " + result.channel().getAsMention())
+                        .setEphemeral(true).queue();
+            }
+            return;
+        }
 
         String key = event.getValues().get(0);
 
@@ -57,19 +103,29 @@ public class TicketSelectListener extends ListenerAdapter {
 
         // ---- ALTRE CATEGORIE: apri direttamente ----
         if (!key.equals("report_user")) {
-            net.dv8tion.jda.api.interactions.components.text.TextInput topic =
-                    net.dv8tion.jda.api.interactions.components.text.TextInput.create(
-                                    "ticket_topic", "Descrivi brevemente il tuo problema",
-                                    net.dv8tion.jda.api.interactions.components.text.TextInputStyle.PARAGRAPH)
-                            .setRequired(true)
-                            .setMinLength(10)
-                            .setMaxLength(500)
-                            .build();
-            net.dv8tion.jda.api.interactions.modals.Modal modal =
-                    net.dv8tion.jda.api.interactions.modals.Modal.create(
-                                    "ticket:topic-modal:" + key, "🎫 Apri un ticket")
-                            .addComponents(net.dv8tion.jda.api.interactions.components.ActionRow.of(topic))
-                            .build();
+            TicketService.CategoryType type = switch (key) {
+                case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
+                case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
+                default -> TicketService.CategoryType.OTHER;
+            };
+            java.util.List<net.dv8tion.jda.api.interactions.components.ActionRow> rows =
+                    new java.util.ArrayList<>();
+            rows.add(ActionRow.of(TextInput.create("ticket_topic",
+                            "Descrivi brevemente il tuo problema",
+                            TextInputStyle.PARAGRAPH)
+                    .setRequired(true).setMinLength(10).setMaxLength(500).build()));
+            int index = 1;
+            for (String question : TicketService.getCustomQuestions(
+                    com.apexjungle.Bot.get().config().bot(), type)) {
+                if (rows.size() >= 5) break;
+                rows.add(ActionRow.of(TextInput.create("ticket_question_" + index,
+                                question, TextInputStyle.PARAGRAPH)
+                        .setRequired(true).setMaxLength(500).build()));
+                index++;
+            }
+            Modal modal = Modal.create("ticket:topic-modal:" + key, "🎫 Apri un ticket")
+                    .addComponents(rows)
+                    .build();
             event.replyModal(modal).queue();
             return;
         }
@@ -126,5 +182,36 @@ public class TicketSelectListener extends ListenerAdapter {
                 .setEphemeral(true).queue();
 
         log.info("Ticket {} aperto da {} in {}", type.key, event.getUser().getName(), channel.getName());
+    }
+
+    private void handleContextForUser(StringSelectInteractionEvent event) {
+        if (event.getGuild() == null) return;
+        String targetId = event.getComponentId().substring("ticket:context-for-user:".length());
+        var target = event.getGuild().retrieveMemberById(targetId).complete();
+        if (target == null) {
+            event.reply("❌ Utente non trovato nel server.").setEphemeral(true).queue();
+            return;
+        }
+        String key = event.getValues().get(0);
+        TicketService.CategoryType type = switch (key) {
+            case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
+            case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
+            case "altro" -> TicketService.CategoryType.OTHER;
+            default -> TicketService.CategoryType.REPORT;
+        };
+        var result = ticketService.createTicket(event.getGuild(), target, type);
+        if (result == null) {
+            event.reply("❌ Non riesco a creare il ticket.")
+                    .setEphemeral(true).queue();
+        } else if (!result.created()) {
+            event.reply("L'utente ha già un ticket aperto in questa categoria: "
+                            + result.channel().getAsMention())
+                    .setEphemeral(true).queue();
+        } else {
+            result.channel().sendMessage("Ticket aperto per " + target.getAsMention()).queue();
+            ticketService.sendTicketControls(result.channel());
+            event.reply("✅ Ticket creato in " + result.channel().getAsMention())
+                    .setEphemeral(false).queue();
+        }
     }
 }

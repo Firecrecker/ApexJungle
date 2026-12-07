@@ -21,7 +21,15 @@ public record BotConfig(
         String transcriptChannelSupport,
         String transcriptChannelReport,
         String transcriptChannelMinecraft,
-        String transcriptChannelOther
+        String transcriptChannelOther,
+        // ---- Ticket avanzati ----
+        boolean ticketArchiveEnabled,
+        boolean ticketDmEnabled,
+        int ticketInactiveCloseHours,
+        String ticketQuestionsSupport,
+        String ticketQuestionsReport,
+        String ticketQuestionsMinecraft,
+        String ticketQuestionsOther
 ) {
-    public static final String BOT_VERSION = "1.1.0";
+    public static final String BOT_VERSION = "1.2.0";
 }

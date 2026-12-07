@@ -72,6 +72,21 @@ public class TicketService {
         };
     }
 
+    public static List<String> getCustomQuestions(BotConfig cfg, CategoryType type) {
+        String configured = switch (type) {
+            case SUPPORT -> cfg.ticketQuestionsSupport();
+            case REPORT -> cfg.ticketQuestionsReport();
+            case MINECRAFT -> cfg.ticketQuestionsMinecraft();
+            case OTHER -> cfg.ticketQuestionsOther();
+        };
+        if (configured == null || configured.isBlank()) return List.of();
+        return java.util.Arrays.stream(configured.split(";"))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .limit(5)
+                .toList();
+    }
+
     public TicketCreationResult createTicket(Guild guild, Member member, CategoryType type) {
         if (guild == null || member == null || type == null) {
             log.error("Impossibile creare un ticket: guild, membro o categoria mancante");
@@ -101,6 +116,35 @@ public class TicketService {
             return true;
         } catch (Exception error) {
             log.error("Errore release ticket {}", channel.getId(), error);
+            return false;
+        }
+    }
+
+    public boolean setTicketPriority(TextChannel channel, String priority) {
+        try {
+            Bot.get().tickets().setPriority(channel.getId(), priority);
+            String name = channel.getName().replaceFirst("^(🔴-|🟠-|🟢-)", "");
+            String prefix = switch (priority) {
+                case "high" -> "🔴-";
+                case "medium" -> "🟠-";
+                case "low" -> "🟢-";
+                default -> "";
+            };
+            if (!prefix.isEmpty()) channel.getManager().setName(prefix + name).complete();
+            return true;
+        } catch (Exception error) {
+            log.error("Errore priorità ticket {}", channel.getId(), error);
+            return false;
+        }
+    }
+
+    public boolean setTicketTopic(TextChannel channel, String topic) {
+        try {
+            Bot.get().tickets().setTopic(channel.getId(), topic);
+            channel.getManager().setTopic(topic).complete();
+            return true;
+        } catch (Exception error) {
+            log.error("Errore cambio argomento ticket {}", channel.getId(), error);
             return false;
         }
     }

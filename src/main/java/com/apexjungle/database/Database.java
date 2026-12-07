@@ -93,6 +93,23 @@ public class Database {
             } catch (SQLException e) {
                 // Colonna già esistente: nessuna azione
             }
+            String[] migrations = {
+                    "ALTER TABLE tickets ADD COLUMN priority TEXT",
+                    "ALTER TABLE tickets ADD COLUMN topic TEXT",
+                    "ALTER TABLE tickets ADD COLUMN closed_reason TEXT",
+                    "ALTER TABLE tickets ADD COLUMN last_activity INTEGER"
+            };
+            for (String migration : migrations) {
+                try {
+                    stmt.execute(migration);
+                } catch (SQLException e) {
+                    // Colonna già esistente: nessuna azione
+                }
+            }
+            stmt.execute("CREATE TABLE IF NOT EXISTS ticket_tags (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    "guild_id TEXT NOT NULL, name TEXT NOT NULL, content TEXT NOT NULL, " +
+                    "created_at INTEGER NOT NULL, UNIQUE(guild_id, name))");
         } catch (SQLException e) {
             log.warn("Errore durante la migrazione", e);
         }

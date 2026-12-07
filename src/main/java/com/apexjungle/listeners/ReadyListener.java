@@ -9,6 +9,8 @@ import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 public class ReadyListener extends ListenerAdapter {
 
@@ -38,5 +40,39 @@ public class ReadyListener extends ListenerAdapter {
             log.info("Rimozione comandi locali su guild: {} ({})", guild.getName(), guild.getId());
             cmdManager.clearGuildCommands(guild);
         }
+        scheduleInactiveTicketCheck(jda);
+    }
+
+    private void scheduleInactiveTicketCheck(net.dv8tion.jda.api.JDA jda) {
+        long hours = Bot.get().config().bot().ticketInactiveCloseHours();
+        Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, "ApexJungle-inactive-tickets");
+            thread.setDaemon(true);
+            return thread;
+        }).scheduleWithFixedDelay(() -> {
+            long cutoff = System.currentTimeMillis() / 1000L - hours * 3600L;
+            for (Guild guild : jda.getGuilds()) {
+                try {
+                    var tickets = Bot.get().tickets().findOpenTickets(guild.getId());
+                    for (var ticket : tickets) {
+                        var channel = guild.getTextChannelById(ticket.channelId());
+                        if (channel == null) continue;
+                        long lastActivity = ticket.createdAt();
+                        var history = channel.getHistory().retrievePast(1).complete();
+                        if (!history.isEmpty()) {
+                            lastActivity = history.get(0).getTimeCreated().toEpochSecond();
+                        }
+                        if (lastActivity > cutoff) continue;
+                        var service = new com.apexjungle.services.TicketService();
+                        var type = service.resolveType(channel);
+                        if (service.closeTicket(guild, channel, jda.getSelfUser(), type)) {
+                            service.scheduleDelete(channel, 5);
+                        }
+                    }
+                } catch (Exception error) {
+                    log.warn("Errore controllo ticket inattivi su {}", guild.getId(), error);
+                }
+            }
+        }, 1, 1, TimeUnit.HOURS);
     }
 }
