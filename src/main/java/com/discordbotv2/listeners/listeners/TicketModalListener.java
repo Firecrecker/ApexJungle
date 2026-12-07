@@ -23,15 +23,23 @@ public class TicketModalListener extends ListenerAdapter {
 
         event.deferReply(true).queue();
 
-        String userReported = event.getValue("user_reported").getAsString();
-        String reason = event.getValue("reason").getAsString();
+        if (event.getGuild() == null || event.getMember() == null) {
+            event.getHook().sendMessage("❌ I report possono essere aperti solo da un server.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        String userReported = TicketService.escapeReportMentions(
+                event.getValue("user_reported").getAsString());
+        String reason = TicketService.escapeReportMentions(
+                event.getValue("reason").getAsString());
         String proof = event.getValue("proof") != null && !event.getValue("proof").getAsString().isBlank()
-                ? event.getValue("proof").getAsString()
+                ? TicketService.escapeReportMentions(event.getValue("proof").getAsString())
                 : "Nessuna specificata";
 
         TicketService.TicketCreationResult result = ticketService.createTicket(
                 event.getGuild(),
-                event.getUser(),
+                event.getMember(),
                 TicketService.CategoryType.REPORT
         );
 

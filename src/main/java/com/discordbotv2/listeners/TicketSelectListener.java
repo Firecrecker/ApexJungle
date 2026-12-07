@@ -61,11 +61,17 @@ public class TicketSelectListener extends ListenerAdapter {
         TicketService.CategoryType type = switch (key) {
             case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
             case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
-            default -> TicketService.CategoryType.OTHER;
+            case "altro" -> TicketService.CategoryType.OTHER;
+            default -> null;
         };
+        if (type == null || event.getMember() == null) {
+            event.getHook().sendMessage("❌ Selezione ticket non valida. Riprova dal pannello.")
+                    .setEphemeral(true).queue();
+            return;
+        }
 
         TicketService.TicketCreationResult result =
-                ticketService.createTicket(event.getGuild(), event.getUser(), type);
+                ticketService.createTicket(event.getGuild(), event.getMember(), type);
         if (result == null) {
             event.getHook().sendMessage("❌ Non riesco a creare il ticket. Contatta un admin e verifica che il bot abbia il permesso **Gestisci canali**.")
                     .setEphemeral(true).queue();

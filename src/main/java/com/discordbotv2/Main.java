@@ -71,14 +71,7 @@ public final class Main {
 
             log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
 
-            EnumSet<GatewayIntent> intents = EnumSet.of(
-                    GatewayIntent.GUILD_MEMBERS,
-                    GatewayIntent.GUILD_MESSAGES,
-                    GatewayIntent.MESSAGE_CONTENT,
-                    GatewayIntent.GUILD_MESSAGE_REACTIONS,
-                    GatewayIntent.DIRECT_MESSAGES,
-                    GatewayIntent.GUILD_MODERATION
-            );
+            EnumSet<GatewayIntent> intents = EnumSet.noneOf(GatewayIntent.class);
 
             JDA jda = JDABuilder.create(config.bot().token(), intents)
                     .addEventListeners(

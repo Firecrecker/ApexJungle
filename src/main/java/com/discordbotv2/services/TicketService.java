@@ -5,6 +5,7 @@ import com.discordbotv2.config.BotConfig;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.Category;
@@ -25,11 +26,12 @@ public class TicketService {
 
     private static final Logger log = LoggerFactory.getLogger(TicketService.class);
 
+    private static final int MAX_TRANSCRIPT_BYTES = 8 * 1024 * 1024;
     private static final int TICKET_CREATION_LOCK_COUNT = 64;
 
-    private final Object[] ticketCreationLocks = new Object[TICKET_CREATION_LOCK_COUNT];
+    private static final Object[] ticketCreationLocks = new Object[TICKET_CREATION_LOCK_COUNT];
 
-    public TicketService() {
+    static {
         for (int i = 0; i < ticketCreationLocks.length; i++) {
             ticketCreationLocks[i] = new Object();
         }
@@ -62,15 +64,21 @@ public class TicketService {
         };
     }
 
-    public TicketCreationResult createTicket(Guild guild, User user, CategoryType type) {
+    public TicketCreationResult createTicket(Guild guild, Member member, CategoryType type) {
+        if (guild == null || member == null || type == null) {
+            log.error("Impossibile creare un ticket: guild, membro o categoria mancante");
+            return null;
+        }
+        User user = member.getUser();
         String lockKey = guild.getId() + ":" + user.getId() + ":" + type.key;
         Object lock = ticketCreationLocks[Math.floorMod(lockKey.hashCode(), ticketCreationLocks.length)];
         synchronized (lock) {
-            return createTicketLocked(guild, user, type);
+            return createTicketLocked(guild, member, type);
         }
     }
 
-    private TicketCreationResult createTicketLocked(Guild guild, User user, CategoryType type) {
+    private TicketCreationResult createTicketLocked(Guild guild, Member member, CategoryType type) {
+        User user = member.getUser();
         BotConfig cfg = Bot.get().config().bot();
 
         try {
@@ -103,11 +111,19 @@ public class TicketService {
             return null;
         }
 
+        if (cfg.staffRoleId() == null || cfg.staffRoleId().isBlank()) {
+            log.error("Ruolo staff non configurato. Impostare STAFF_ROLE_ID prima di creare ticket.");
+            return null;
+        }
+        Role staffRole = guild.getRoleById(cfg.staffRoleId());
+        if (staffRole == null) {
+            log.error("Ruolo staff {} non trovato nella guild {}",
+                    cfg.staffRoleId(), guild.getId());
+            return null;
+        }
+
         TextChannel createdChannel = null;
         try {
-            Role staffRole = (cfg.staffRoleId() != null && !cfg.staffRoleId().isBlank())
-                    ? guild.getRoleById(cfg.staffRoleId()) : null;
-
             String sanitized = sanitizeUsername(user.getName(), user.getId());
 
             var action = guild.createTextChannel("ticket-" + sanitized, category)
@@ -119,12 +135,10 @@ public class TicketService {
                                     Permission.MESSAGE_HISTORY, Permission.MESSAGE_ATTACH_FILES),
                             null);
 
-            if (staffRole != null) {
-                action = action.addPermissionOverride(staffRole,
-                        EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
-                                Permission.MESSAGE_HISTORY, Permission.MANAGE_CHANNEL),
-                        null);
-            }
+            action = action.addPermissionOverride(staffRole,
+                    EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
+                            Permission.MESSAGE_HISTORY, Permission.MANAGE_CHANNEL),
+                    null);
 
             createdChannel = action
                     .setTopic("Ticket di " + user.getName() + " | Categoria: " + type.label)
@@ -140,7 +154,11 @@ public class TicketService {
             log.error("Errore creazione ticket per {} nella categoria {}",
                     user.getId(), type.key, error);
             if (createdChannel != null) {
-                createdChannel.delete().queue();
+                String failedChannelId = createdChannel.getId();
+                createdChannel.delete().queue(
+                        ignored -> {},
+                        deleteError -> log.warn("Impossibile rimuovere il canale ticket incompleto {}",
+                                failedChannelId, deleteError));
             }
             return null;
         }
@@ -163,20 +181,25 @@ public class TicketService {
         return safeUsername + suffix;
     }
 
-    public void sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
+    public static String escapeReportMentions(String value) {
+        return value.replaceAll("(?i)@(everyone|here)\\b", "@\u200B$1")
+                .replaceAll("<(?=[@#&])", "<\u200B");
+    }
+
+    public boolean sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
         BotConfig cfg = Bot.get().config().bot();
         CategoryInfo info = getInfo(cfg, type);
         if (info.transcriptChannelId() == null || info.transcriptChannelId().isBlank()) {
             log.error("Canale transcript non configurato per {}. Impostare TRANSCRIPT_CHANNEL_{} con l'ID del canale Discord.",
                     type.key, type.name());
-            return;
+            return false;
         }
 
         TextChannel transcriptChannel = guild.getTextChannelById(info.transcriptChannelId());
         if (transcriptChannel == null) {
             log.error("Canale transcript {} non trovato nella guild {}.",
                     info.transcriptChannelId(), guild.getId());
-            return;
+            return false;
         }
 
         try {
@@ -198,16 +221,20 @@ public class TicketService {
             }
 
             byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+            if (bytes.length > MAX_TRANSCRIPT_BYTES) {
+                log.error("Transcript del ticket {} troppo grande: {} byte (limite {} byte)",
+                        channel.getName(), bytes.length, MAX_TRANSCRIPT_BYTES);
+                return false;
+            }
             transcriptChannel.sendMessage("📄 Transcript del ticket " + channel.getName())
                     .addFiles(FileUpload.fromData(bytes, "transcript-" + channel.getName() + ".txt"))
-                    .queue(
-                            success -> log.info("Transcript del ticket {} inviato in {}",
-                                    channel.getName(), transcriptChannel.getName()),
-                            error -> log.error("Invio transcript del ticket {} fallito",
-                                    channel.getName(), error)
-                    );
+                    .complete();
+            log.info("Transcript del ticket {} inviato in {}",
+                    channel.getName(), transcriptChannel.getName());
+            return true;
         } catch (RuntimeException error) {
             log.error("Generazione transcript del ticket {} fallita", channel.getName(), error);
+            return false;
         }
     }
 
@@ -228,8 +255,17 @@ public class TicketService {
         logChannel.sendMessageEmbeds(eb.build()).queue();
     }
 
-    public void closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
-        sendTranscript(guild, channel, type);
+    public boolean closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
+        if (!sendTranscript(guild, channel, type)) {
+            return false;
+        }
+
+        try {
+            Bot.get().tickets().closeTicket(channel.getId(), closer.getId());
+        } catch (Exception e) {
+            log.error("Errore chiusura ticket {} nel database", channel.getId(), e);
+            return false;
+        }
 
         BotConfig cfg = Bot.get().config().bot();
         if (cfg.ticketLogChannel() != null && !cfg.ticketLogChannel().isBlank()) {
@@ -246,12 +282,7 @@ public class TicketService {
                 logChannel.sendMessageEmbeds(eb.build()).queue();
             }
         }
-
-        try {
-            Bot.get().tickets().closeTicket(channel.getId(), closer.getId());
-        } catch (Exception e) {
-            log.warn("Errore chiusura ticket nel DB", e);
-        }
+        return true;
     }
 
     public CategoryType resolveType(TextChannel channel) {

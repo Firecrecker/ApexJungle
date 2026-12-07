@@ -10,8 +10,7 @@ automod/anti-raid e utility varie.
 - JDK 17 o superiore installato (testato per compatibilita' bytecode fino a JDK 25)
 - Maven 3.9+
 - Un'applicazione Discord con bot creata su https://discord.com/developers/applications
-  - Intents privilegiati da abilitare nel pannello Discord: **Server Members Intent** e
-    **Message Content Intent**
+  - Non sono richiesti intent privilegiati nel pannello Discord.
 - Una API key OpenAI (usata per `/ai`, `/ai-summarize`, `/translate` e `/imagine`)
 
 ## Setup
@@ -126,12 +125,12 @@ DiscordBotV2/
 - I comandi slash vengono pubblicati globalmente e le copie locali dei server vengono rimosse
   per evitare duplicati.
 - I footer degli embed generati dal bot riportano `by La Giungla`.
-- La versione applicativa `1.8.2` viene registrata al completamento della connessione Discord.
+- La versione applicativa viene registrata al completamento della connessione Discord.
 - Corretto un errore SQL nello schema SQLite che impediva l'avvio del bot.
 
 ## Releases
 
-La versione applicativa riportata dal bot è `1.8.6` (`BOT_VERSION`). Il JAR eseguibile
+La versione applicativa riportata dal bot è `1.8.7` (`BOT_VERSION`). Il JAR eseguibile
 `DiscordBotV2.jar` viene generato con Maven.
 
 ## Packages

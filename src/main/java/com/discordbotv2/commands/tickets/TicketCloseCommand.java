@@ -50,7 +50,11 @@ public class TicketCloseCommand extends AbstractCommand {
         event.deferReply(false).queue();
 
         // Genera transcript + log + aggiorna DB
-        ticketService.closeTicket(event.getGuild(), channel, event.getUser(), type);
+        if (!ticketService.closeTicket(event.getGuild(), channel, event.getUser(), type)) {
+            event.getHook().sendMessage("❌ Il transcript non è stato salvato o la chiusura non è riuscita. Il canale resta aperto; contatta un admin.")
+                    .queue();
+            return;
+        }
 
         event.getHook().sendMessage("✅ Ticket chiuso. Il canale verrà eliminato tra 5 secondi.").queue();
 
