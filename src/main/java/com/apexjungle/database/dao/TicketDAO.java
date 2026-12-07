@@ -106,6 +106,25 @@ public class TicketDAO {
         }
     }
 
+    public void release(String channelId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET claimed_by=NULL WHERE channel_id=?")) {
+            ps.setString(1, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void move(String channelId, String category) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET category=? WHERE channel_id=?")) {
+            ps.setString(1, category);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
     public void addMessage(long ticketId, String userId, String content) throws SQLException {
         long now = System.currentTimeMillis() / 1000L;
         try (Connection c = ds.getConnection();

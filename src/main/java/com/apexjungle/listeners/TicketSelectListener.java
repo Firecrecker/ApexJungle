@@ -56,6 +56,24 @@ public class TicketSelectListener extends ListenerAdapter {
         }
 
         // ---- ALTRE CATEGORIE: apri direttamente ----
+        if (!key.equals("report_user")) {
+            net.dv8tion.jda.api.interactions.components.text.TextInput topic =
+                    net.dv8tion.jda.api.interactions.components.text.TextInput.create(
+                                    "ticket_topic", "Descrivi brevemente il tuo problema",
+                                    net.dv8tion.jda.api.interactions.components.text.TextInputStyle.PARAGRAPH)
+                            .setRequired(true)
+                            .setMinLength(10)
+                            .setMaxLength(500)
+                            .build();
+            net.dv8tion.jda.api.interactions.modals.Modal modal =
+                    net.dv8tion.jda.api.interactions.modals.Modal.create(
+                                    "ticket:topic-modal:" + key, "🎫 Apri un ticket")
+                            .addComponents(net.dv8tion.jda.api.interactions.components.ActionRow.of(topic))
+                            .build();
+            event.replyModal(modal).queue();
+            return;
+        }
+
         event.deferReply(true).queue();
 
         TicketService.CategoryType type = switch (key) {

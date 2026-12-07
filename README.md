@@ -76,10 +76,19 @@ Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitigno
 |---|---|---|
 | `/ticket` | Amministratore | Invia il pannello persistente di apertura ticket |
 | `/close` | Staff o amministratore | Salva il transcript e chiude il ticket corrente |
+| `/claim` | Staff o amministratore | Prende in gestione il ticket corrente |
+| `/release` | Staff o amministratore | Rilascia il ticket allo staff |
+| `/transfer` | Staff o amministratore | Trasferisce il claim a un membro dello staff |
+| `/move` | Staff o amministratore | Sposta il ticket tra le categorie |
+| `/transcript` | Staff o amministratore | Invia il transcript del ticket senza chiuderlo |
 
 Ogni utente può avere un ticket aperto per categoria. I ticket si chiamano `utente-numero`,
 con numerazione globale per server conservata nel database. Il pannello ticket resta utilizzabile
 dopo il riavvio del bot grazie agli ID componenti persistenti.
+
+Le categorie non-report chiedono un argomento tramite modale prima della creazione. Ogni ticket
+aperto mostra pulsanti per claim, release, transcript e chiusura. Lo staff può anche usare i
+comandi `/transfer` e `/move` per organizzare i ticket tra membri e categorie.
 
 Il canale viene eliminato solo dopo la chiusura riuscita. Se il transcript non può essere creato,
 inviato o supera 8 MiB, il ticket resta aperto.
@@ -163,5 +172,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.0.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.1.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

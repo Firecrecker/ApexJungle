@@ -14,6 +14,11 @@ import com.apexjungle.commands.info.MinecraftCommand;
 import com.apexjungle.commands.info.RegolamentoMcCommand;
 import com.apexjungle.commands.tickets.TicketCloseCommand;
 import com.apexjungle.commands.tickets.TicketPanelCommand;
+import com.apexjungle.commands.tickets.TicketClaimCommand;
+import com.apexjungle.commands.tickets.TicketReleaseCommand;
+import com.apexjungle.commands.tickets.TicketTransferCommand;
+import com.apexjungle.commands.tickets.TicketMoveCommand;
+import com.apexjungle.commands.tickets.TicketTranscriptCommand;
 import com.apexjungle.commands.panels.SetupColorPanelCommand;
 import com.apexjungle.commands.panels.SetupGamesPanelCommand;
 import com.apexjungle.config.Config;
@@ -51,6 +56,11 @@ public final class Main {
             // ---- Ticket ----
             cmdManager.register(new TicketPanelCommand());
             cmdManager.register(new TicketCloseCommand());
+            cmdManager.register(new TicketClaimCommand());
+            cmdManager.register(new TicketReleaseCommand());
+            cmdManager.register(new TicketTransferCommand());
+            cmdManager.register(new TicketMoveCommand());
+            cmdManager.register(new TicketTranscriptCommand());
 
             // ---- Embed ----
             cmdManager.register(new EmbedCreateCommand());

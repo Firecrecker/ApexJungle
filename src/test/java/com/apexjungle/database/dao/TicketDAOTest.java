@@ -74,4 +74,25 @@ class TicketDAOTest {
             restartedDatabase.close();
         }
     }
+
+    @Test
+    void ticketCanBeClaimedReleasedAndMoved() throws Exception {
+        String databasePath = tempDirectory.resolve("ticket-management.db").toString();
+        Database database = new Database(databasePath);
+        try {
+            TicketDAO tickets = new TicketDAO(database.getDataSource());
+            tickets.create("guild", "channel", "user", "supporto_generale");
+
+            tickets.claim("channel", "staff");
+            assertEquals("staff", tickets.findByChannel("channel").orElseThrow().claimedBy());
+
+            tickets.release("channel");
+            assertEquals(null, tickets.findByChannel("channel").orElseThrow().claimedBy());
+
+            tickets.move("channel", "report_user");
+            assertEquals("report_user", tickets.findByChannel("channel").orElseThrow().category());
+        } finally {
+            database.close();
+        }
+    }
 }

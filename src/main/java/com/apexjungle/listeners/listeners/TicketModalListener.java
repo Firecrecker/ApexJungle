@@ -19,6 +19,10 @@ public class TicketModalListener extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(ModalInteractionEvent event) {
+        if (event.getModalId().startsWith("ticket:topic-modal:")) {
+            handleTopicModal(event);
+            return;
+        }
         if (!event.getModalId().equals("ticket:report-modal")) return;
 
         event.deferReply(true).queue();
@@ -69,14 +73,11 @@ public class TicketModalListener extends ListenerAdapter {
                 .setFooter("by ApexJungle")
                 .setTimestamp(java.time.Instant.now());
 
-        Button closeBtn = Button.danger("ticket:close-button", "🔒 Chiudi Ticket");
-
         if (staffRoleId != null && !staffRoleId.isBlank()) {
             channel.sendMessage("<@&" + staffRoleId + ">").queue();
         }
-        channel.sendMessageEmbeds(eb.build())
-                .addComponents(ActionRow.of(closeBtn))
-                .queue();
+        channel.sendMessageEmbeds(eb.build()).queue();
+        ticketService.sendTicketControls(channel);
 
         ticketService.logTicketOpen(event.getGuild(), event.getUser(),
                 TicketService.CategoryType.REPORT, channel);
@@ -85,5 +86,58 @@ public class TicketModalListener extends ListenerAdapter {
                 .setEphemeral(true).queue();
 
         log.info("Ticket report aperto da {} in {}", event.getUser().getName(), channel.getName());
+    }
+
+    private void handleTopicModal(ModalInteractionEvent event) {
+        if (event.getGuild() == null || event.getMember() == null) {
+            event.reply("❌ I ticket possono essere aperti solo da un server.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        String key = event.getModalId().substring("ticket:topic-modal:".length());
+        TicketService.CategoryType type = switch (key) {
+            case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
+            case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
+            case "altro" -> TicketService.CategoryType.OTHER;
+            default -> null;
+        };
+        if (type == null) {
+            event.reply("❌ Categoria ticket non valida.").setEphemeral(true).queue();
+            return;
+        }
+
+        event.deferReply(true).queue();
+        String topic = TicketService.escapeReportMentions(
+                event.getValue("ticket_topic").getAsString());
+
+        TicketService.TicketCreationResult result =
+                ticketService.createTicket(event.getGuild(), event.getMember(), type);
+        if (result == null) {
+            event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+        if (!result.created()) {
+            event.getHook().sendMessage("Hai già un ticket aperto per questa categoria: "
+                            + result.channel().getAsMention())
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        TextChannel channel = result.channel();
+        EmbedBuilder eb = new EmbedBuilder()
+                .setTitle("🎫 " + type.label)
+                .setDescription("Ticket aperto da " + event.getUser().getAsMention())
+                .addField("Argomento", topic, false)
+                .setColor(new Color(0x5865F2))
+                .setFooter("by ApexJungle")
+                .setTimestamp(java.time.Instant.now());
+        channel.sendMessageEmbeds(eb.build()).queue();
+        ticketService.sendTicketControls(channel);
+        ticketService.logTicketOpen(event.getGuild(), event.getUser(), type, channel);
+        event.getHook().sendMessage("✅ Ticket aperto in " + channel.getAsMention())
+                .setEphemeral(true).queue();
+        log.info("Ticket {} aperto da {} in {}", type.key, event.getUser().getName(), channel.getName());
     }
 }

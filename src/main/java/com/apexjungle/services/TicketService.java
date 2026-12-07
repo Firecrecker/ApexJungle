@@ -55,6 +55,14 @@ public class TicketService {
     public record CategoryInfo(String categoryId, String transcriptChannelId) {}
     public record TicketCreationResult(TextChannel channel, boolean created) {}
 
+    public static boolean isStaff(Member member) {
+        if (member == null) return false;
+        if (member.hasPermission(Permission.ADMINISTRATOR)) return true;
+        String staffRoleId = Bot.get().config().bot().staffRoleId();
+        return staffRoleId != null && !staffRoleId.isBlank()
+                && member.getRoles().stream().anyMatch(role -> role.getId().equals(staffRoleId));
+    }
+
     public static CategoryInfo getInfo(BotConfig cfg, CategoryType type) {
         return switch (type) {
             case SUPPORT -> new CategoryInfo(cfg.ticketCategorySupport(), cfg.transcriptChannelSupport());
@@ -75,6 +83,55 @@ public class TicketService {
         synchronized (lock) {
             return createTicketLocked(guild, member, type);
         }
+    }
+
+    public boolean claimTicket(TextChannel channel, Member staff) {
+        try {
+            Bot.get().tickets().claim(channel.getId(), staff.getId());
+            return true;
+        } catch (Exception error) {
+            log.error("Errore claim ticket {}", channel.getId(), error);
+            return false;
+        }
+    }
+
+    public boolean releaseTicket(TextChannel channel) {
+        try {
+            Bot.get().tickets().release(channel.getId());
+            return true;
+        } catch (Exception error) {
+            log.error("Errore release ticket {}", channel.getId(), error);
+            return false;
+        }
+    }
+
+    public boolean moveTicket(TextChannel channel, CategoryType type) {
+        try {
+            String categoryId = getInfo(Bot.get().config().bot(), type).categoryId();
+            Category category = categoryId == null ? null : channel.getGuild().getCategoryById(categoryId);
+            if (category == null) return false;
+            Bot.get().tickets().move(channel.getId(), type.key);
+            channel.getManager().setParent(category).complete();
+            return true;
+        } catch (Exception error) {
+            log.error("Errore spostamento ticket {} nella categoria {}", channel.getId(), type.key, error);
+            return false;
+        }
+    }
+
+    public void sendTicketControls(TextChannel channel) {
+        EmbedBuilder embed = new EmbedBuilder()
+                .setTitle("🎫 Controlli ticket")
+                .setDescription("Usa i pulsanti per gestire questa conversazione.")
+                .setColor(new Color(0x5865F2))
+                .setFooter("by ApexJungle");
+        channel.sendMessageEmbeds(embed.build())
+                .addActionRow(
+                        net.dv8tion.jda.api.interactions.components.buttons.Button.primary("ticket:claim-button", "Claim"),
+                        net.dv8tion.jda.api.interactions.components.buttons.Button.secondary("ticket:release-button", "Release"),
+                        net.dv8tion.jda.api.interactions.components.buttons.Button.secondary("ticket:transcript-button", "Transcript"),
+                        net.dv8tion.jda.api.interactions.components.buttons.Button.danger("ticket:close-button", "Chiudi")
+                ).queue();
     }
 
     private TicketCreationResult createTicketLocked(Guild guild, Member member, CategoryType type) {
