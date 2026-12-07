@@ -84,18 +84,36 @@ public class TicketButtonListener extends ListenerAdapter {
         }
         String section = event.getComponentId().substring("ticketconfig:".length());
         if (section.equals("general")) {
+            String staffRoleId = "";
+            String logChannelId = "";
+            String archiveEnabled = "true";
+            String dmEnabled = "true";
+            String inactiveHours = "168";
+            try {
+                staffRoleId = Bot.get().tickets().getSetting(event.getGuild().getId(), "staff_role_id")
+                        .orElse("");
+                logChannelId = Bot.get().tickets().getSetting(event.getGuild().getId(), "log_channel_id")
+                        .orElse("");
+                archiveEnabled = Bot.get().tickets().getSetting(event.getGuild().getId(), "archive_enabled")
+                        .orElse("true");
+                dmEnabled = Bot.get().tickets().getSetting(event.getGuild().getId(), "dm_enabled")
+                        .orElse("true");
+                inactiveHours = Bot.get().tickets().getSetting(event.getGuild().getId(), "inactive_hours")
+                        .orElse("168");
+            } catch (Exception ignored) {
+            }
             Modal modal = Modal.create("ticketconfig:save:general", "Configurazione generale ticket")
                     .addComponents(
                             ActionRow.of(TextInput.create("staff_role_id", "ID ruolo staff",
-                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20).build()),
+                                    TextInputStyle.SHORT).setRequired(false).setValue(staffRoleId).setMaxLength(20).build()),
                             ActionRow.of(TextInput.create("log_channel_id", "ID canale log",
-                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20).build()),
+                                    TextInputStyle.SHORT).setRequired(false).setValue(logChannelId).setMaxLength(20).build()),
                             ActionRow.of(TextInput.create("archive_enabled", "Archivio messaggi (true/false)",
-                                    TextInputStyle.SHORT).setRequired(true).setValue("true").setMaxLength(5).build()),
+                                    TextInputStyle.SHORT).setRequired(true).setValue(archiveEnabled).setMaxLength(5).build()),
                             ActionRow.of(TextInput.create("dm_enabled", "Ticket via DM (true/false)",
-                                    TextInputStyle.SHORT).setRequired(true).setValue("true").setMaxLength(5).build()),
+                                    TextInputStyle.SHORT).setRequired(true).setValue(dmEnabled).setMaxLength(5).build()),
                             ActionRow.of(TextInput.create("inactive_hours", "Ore inattività prima chiusura",
-                                    TextInputStyle.SHORT).setRequired(true).setValue("168").setMaxLength(6).build()))
+                                    TextInputStyle.SHORT).setRequired(true).setValue(inactiveHours).setMaxLength(6).build()))
                     .build();
             event.replyModal(modal).queue();
             return;
@@ -107,22 +125,43 @@ public class TicketButtonListener extends ListenerAdapter {
             case "minecraft" -> "Supporto Minecraft";
             default -> "Altro";
         };
+        String emoji = section.equals("support") ? "📩" :
+                section.equals("report") ? "⚠️" :
+                        section.equals("minecraft") ? "⛏️" : "❓";
+        String categoryId = "";
+        String transcriptId = "";
+        String questions = "";
+        String key = switch (section) {
+            case "support" -> "supporto_generale";
+            case "report" -> "report_user";
+            case "minecraft" -> "supporto_minecraft";
+            default -> "altro";
+        };
+        try {
+            var configured = Bot.get().tickets().findCategory(event.getGuild().getId(), key);
+            if (configured.isPresent()) {
+                label = configured.get().label();
+                emoji = configured.get().emoji();
+                categoryId = configured.get().discordCategoryId();
+                transcriptId = configured.get().transcriptChannelId();
+            }
+            questions = Bot.get().tickets().getSetting(event.getGuild().getId(), "questions:" + key)
+                    .orElse("");
+        } catch (Exception ignored) {
+        }
         Modal modal = Modal.create("ticketconfig:save:" + section, "Categoria " + label)
                 .addComponents(
                         ActionRow.of(TextInput.create("label", "Nome categoria",
                                 TextInputStyle.SHORT).setRequired(true).setValue(label).setMaxLength(100).build()),
                         ActionRow.of(TextInput.create("emoji", "Emoji",
-                                TextInputStyle.SHORT).setRequired(true).setValue(
-                                section.equals("support") ? "📩" :
-                                        section.equals("report") ? "⚠️" :
-                                                section.equals("minecraft") ? "⛏️" : "❓")
+                                TextInputStyle.SHORT).setRequired(true).setValue(emoji)
                                 .setMaxLength(40).build()),
                         ActionRow.of(TextInput.create("category_id", "ID categoria Discord",
-                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                                TextInputStyle.SHORT).setRequired(true).setValue(categoryId).setMaxLength(20).build()),
                         ActionRow.of(TextInput.create("transcript_channel_id", "ID canale transcript",
-                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20).build()),
+                                TextInputStyle.SHORT).setRequired(true).setValue(transcriptId).setMaxLength(20).build()),
                         ActionRow.of(TextInput.create("questions", "Domande pre-ticket separate da ;",
-                                TextInputStyle.PARAGRAPH).setRequired(false).setMaxLength(4000).build()))
+                                TextInputStyle.PARAGRAPH).setRequired(false).setValue(questions).setMaxLength(4000).build()))
                 .build();
         event.replyModal(modal).queue();
     }

@@ -4,6 +4,9 @@ import io.github.cdimascio.dotenv.Dotenv;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 public final class Config {
 
     private static final Logger log = LoggerFactory.getLogger(Config.class);
@@ -24,7 +27,7 @@ public final class Config {
                 require(dotenv, "DISCORD_TOKEN"),
                 require(dotenv, "OWNER_ID"),
                 get(dotenv, "DEFAULT_PREFIX", "!"),
-                get(dotenv, "DATABASE_PATH", "./data/ApexJungle.db"),
+                get(dotenv, "DATABASE_PATH", resolveDefaultDatabasePath()),
                 get(dotenv, "OPENAI_API_KEY", ""),
                 get(dotenv, "OPENAI_MODEL", "gpt-4o-mini"),
                 get(dotenv, "OPENAI_IMAGE_MODEL", "dall-e-3"),
@@ -85,6 +88,18 @@ public final class Config {
         } catch (NumberFormatException error) {
             return defaultValue;
         }
+    }
+
+    private static String resolveDefaultDatabasePath() {
+        Path persistentData = Path.of("/data");
+        if (Files.isDirectory(persistentData)) {
+            return "/data/ApexJungle.db";
+        }
+        Path persistentVolume = Path.of("/app/data");
+        if (Files.isDirectory(persistentVolume)) {
+            return "/app/data/ApexJungle.db";
+        }
+        return "./data/ApexJungle.db";
     }
 
     public BotConfig bot() {

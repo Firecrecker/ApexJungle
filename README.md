@@ -157,6 +157,28 @@ Il bot può essere eseguito localmente o su una VPS con il comando:
 java -jar ApexJungle.jar
 ```
 
+### Aggiornamenti senza perdita della configurazione
+
+La configurazione ticket e il database sono salvati nel file SQLite indicato da `DATABASE_PATH`.
+Nelle installazioni Docker è usato `/data/ApexJungle.db` e `/data` è un volume persistente.
+Mantieni lo stesso volume quando aggiorni il JAR o fai un nuovo deploy.
+
+Per un deploy Docker:
+
+```bash
+docker build -t apexjungle .
+docker run -d --name apexjungle \
+  --env DISCORD_TOKEN="$DISCORD_TOKEN" \
+  --env OWNER_ID="$OWNER_ID" \
+  -v apexjungle-data:/data \
+  apexjungle
+```
+
+Per gli hosting collegati al repository, usa `Dockerfile` come metodo di build e configura
+`DATABASE_PATH=/data/ApexJungle.db` solo se il provider monta un disco persistente su `/data`.
+Per un hosting JAR, imposta `DATABASE_PATH=./data/ApexJungle.db` su una directory persistente
+e usa `ApexJungle.jar` come file di avvio. Non eliminare il servizio/database durante un aggiornamento.
+
 Per hosting persistenti, usa `DATABASE_PATH` su storage persistente. Compila il progetto con:
 
 ```bash
@@ -187,5 +209,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.3.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.4.0`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.
