@@ -104,16 +104,16 @@ public class TicketButtonListener extends ListenerAdapter {
             }
             Modal modal = Modal.create("ticketconfig:save:general", "Configurazione generale ticket")
                     .addComponents(
-                            ActionRow.of(TextInput.create("staff_role_id", "ID ruolo staff",
-                                    TextInputStyle.SHORT).setRequired(false).setValue(staffRoleId).setMaxLength(20).build()),
-                            ActionRow.of(TextInput.create("log_channel_id", "ID canale log",
-                                    TextInputStyle.SHORT).setRequired(false).setValue(logChannelId).setMaxLength(20).build()),
-                            ActionRow.of(TextInput.create("archive_enabled", "Archivio messaggi (true/false)",
-                                    TextInputStyle.SHORT).setRequired(true).setValue(archiveEnabled).setMaxLength(5).build()),
-                            ActionRow.of(TextInput.create("dm_enabled", "Ticket via DM (true/false)",
-                                    TextInputStyle.SHORT).setRequired(true).setValue(dmEnabled).setMaxLength(5).build()),
-                            ActionRow.of(TextInput.create("inactive_hours", "Ore inattività prima chiusura",
-                                    TextInputStyle.SHORT).setRequired(true).setValue(inactiveHours).setMaxLength(6).build()))
+                            ActionRow.of(withValue(TextInput.create("staff_role_id", "ID ruolo staff",
+                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20), staffRoleId).build()),
+                            ActionRow.of(withValue(TextInput.create("log_channel_id", "ID canale log",
+                                    TextInputStyle.SHORT).setRequired(false).setMaxLength(20), logChannelId).build()),
+                            ActionRow.of(withValue(TextInput.create("archive_enabled", "Archivio messaggi (true/false)",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(5), archiveEnabled).build()),
+                            ActionRow.of(withValue(TextInput.create("dm_enabled", "Ticket via DM (true/false)",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(5), dmEnabled).build()),
+                            ActionRow.of(withValue(TextInput.create("inactive_hours", "Ore inattività prima chiusura",
+                                    TextInputStyle.SHORT).setRequired(true).setMaxLength(6), inactiveHours).build()))
                     .build();
             event.replyModal(modal).queue();
             return;
@@ -151,19 +151,25 @@ public class TicketButtonListener extends ListenerAdapter {
         }
         Modal modal = Modal.create("ticketconfig:save:" + section, "Categoria " + label)
                 .addComponents(
-                        ActionRow.of(TextInput.create("label", "Nome categoria",
-                                TextInputStyle.SHORT).setRequired(true).setValue(label).setMaxLength(100).build()),
-                        ActionRow.of(TextInput.create("emoji", "Emoji",
-                                TextInputStyle.SHORT).setRequired(true).setValue(emoji)
-                                .setMaxLength(40).build()),
-                        ActionRow.of(TextInput.create("category_id", "ID categoria Discord",
-                                TextInputStyle.SHORT).setRequired(true).setValue(categoryId).setMaxLength(20).build()),
-                        ActionRow.of(TextInput.create("transcript_channel_id", "ID canale transcript",
-                                TextInputStyle.SHORT).setRequired(true).setValue(transcriptId).setMaxLength(20).build()),
-                        ActionRow.of(TextInput.create("questions", "Domande pre-ticket separate da ;",
-                                TextInputStyle.PARAGRAPH).setRequired(false).setValue(questions).setMaxLength(4000).build()))
+                        ActionRow.of(withValue(TextInput.create("label", "Nome categoria",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(100), label).build()),
+                        ActionRow.of(withValue(TextInput.create("emoji", "Emoji",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(40), emoji).build()),
+                        ActionRow.of(withValue(TextInput.create("category_id", "ID categoria Discord",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20), categoryId).build()),
+                        ActionRow.of(withValue(TextInput.create("transcript_channel_id", "ID canale transcript",
+                                TextInputStyle.SHORT).setRequired(true).setMaxLength(20), transcriptId).build()),
+                        ActionRow.of(withValue(TextInput.create("questions", "Domande pre-ticket separate da ;",
+                                TextInputStyle.PARAGRAPH).setRequired(false).setMaxLength(4000), questions).build()))
                 .build();
         event.replyModal(modal).queue();
+    }
+
+    private static TextInput.Builder withValue(TextInput.Builder builder, String value) {
+        if (value != null && !value.isBlank()) {
+            builder.setValue(value);
+        }
+        return builder;
     }
 
     private void handleTicketControl(ButtonInteractionEvent event) {

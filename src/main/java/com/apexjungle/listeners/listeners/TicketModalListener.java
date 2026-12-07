@@ -108,8 +108,12 @@ public class TicketModalListener extends ListenerAdapter {
         String section = event.getModalId().substring("ticketconfig:save:".length());
         try {
             if (section.equals("general")) {
-                String staffRoleId = event.getValue("staff_role_id").getAsString().trim();
-                String logChannelId = event.getValue("log_channel_id").getAsString().trim();
+                String staffRoleId = event.getValue("staff_role_id") != null
+                        ? event.getValue("staff_role_id").getAsString().trim()
+                        : "";
+                String logChannelId = event.getValue("log_channel_id") != null
+                        ? event.getValue("log_channel_id").getAsString().trim()
+                        : "";
                 if (!staffRoleId.isBlank() && event.getGuild().getRoleById(staffRoleId) == null) {
                     event.reply("❌ Ruolo staff non trovato nel server.")
                             .setEphemeral(true).queue();

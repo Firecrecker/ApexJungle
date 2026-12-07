@@ -31,5 +31,5 @@ public record BotConfig(
         String ticketQuestionsMinecraft,
         String ticketQuestionsOther
 ) {
-    public static final String BOT_VERSION = "1.4.0";
+    public static final String BOT_VERSION = "1.4.1";
 }

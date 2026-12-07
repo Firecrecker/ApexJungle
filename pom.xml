@@ -7,7 +7,7 @@
 
     <groupId>com.apexjungle</groupId>
     <artifactId>ApexJungle</artifactId>
-    <version>1.4.0</version>
+    <version>1.4.1</version>
     <packaging>jar</packaging>
 
     <name>ApexJungle</name>

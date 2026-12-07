@@ -1,6 +1,7 @@
 package com.apexjungle.database.dao;
 
 import com.apexjungle.database.Database;
+import com.apexjungle.database.model.TicketCategory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -93,6 +94,39 @@ class TicketDAOTest {
             assertEquals("report_user", tickets.findByChannel("channel").orElseThrow().category());
         } finally {
             database.close();
+        }
+    }
+
+    @Test
+    void ticketConfigurationIsStoredAndLoadedForDiscordSetup() throws Exception {
+        String databasePath = tempDirectory.resolve("ticket-config.db").toString();
+        Database database = new Database(databasePath);
+        try {
+            TicketDAO tickets = new TicketDAO(database.getDataSource());
+            tickets.saveSetting("guild", "staff_role_id", "staff-id");
+            tickets.saveCategory(new TicketCategory(
+                    "guild", "supporto_generale", "Supporto Test", "📩",
+                    "category-id", "transcript-id", true, 1));
+
+            assertEquals("staff-id",
+                    tickets.getSetting("guild", "staff_role_id").orElseThrow());
+            TicketCategory category =
+                    tickets.findCategory("guild", "supporto_generale").orElseThrow();
+            assertEquals("Supporto Test", category.label());
+            assertEquals("category-id", category.discordCategoryId());
+            assertEquals("transcript-id", category.transcriptChannelId());
+        } finally {
+            database.close();
+        }
+
+        Database restartedDatabase = new Database(databasePath);
+        try {
+            TicketDAO tickets = new TicketDAO(restartedDatabase.getDataSource());
+            assertEquals("staff-id",
+                    tickets.getSetting("guild", "staff_role_id").orElseThrow());
+            assertTrue(tickets.findCategory("guild", "supporto_generale").isPresent());
+        } finally {
+            restartedDatabase.close();
         }
     }
 }
