@@ -1,0 +1,170 @@
+// ===== FILE: src/main/java/com/apexjungle/database/dao/TicketDAO.java =====
+package com.apexjungle.database.dao;
+
+import com.apexjungle.database.model.Ticket;
+import com.apexjungle.database.model.TicketMessage;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+public class TicketDAO {
+
+    private final DataSource ds;
+
+    public TicketDAO(DataSource ds) {
+        this.ds = ds;
+    }
+
+    public long create(String guildId, String channelId, String userId, String category) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO tickets(guild_id, channel_id, user_id, category, status, created_at) " +
+                             "VALUES(?,?,?,?, 'open', ?)",
+                     Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, guildId);
+            ps.setString(2, channelId);
+            ps.setString(3, userId);
+            ps.setString(4, category);
+            ps.setLong(5, now);
+            ps.executeUpdate();
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getLong(1);
+            }
+        }
+        return -1;
+    }
+
+    public long nextTicketNumber(String guildId) throws SQLException {
+        String sql = "INSERT INTO ticket_counters(guild_id, last_number) " +
+                "VALUES(?, COALESCE((SELECT COUNT(*) + 1 FROM tickets WHERE guild_id=?), 1)) " +
+                "ON CONFLICT(guild_id) DO UPDATE " +
+                "SET last_number=ticket_counters.last_number + 1 " +
+                "RETURNING last_number";
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setString(1, guildId);
+            ps.setString(2, guildId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getLong("last_number");
+            }
+        }
+        throw new SQLException("Impossibile assegnare il numero progressivo del ticket per la guild " + guildId);
+    }
+
+    public Optional<Ticket> findByChannel(String channelId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement("SELECT * FROM tickets WHERE channel_id=?")) {
+            ps.setString(1, channelId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(map(rs));
+            }
+        }
+        return Optional.empty();
+    }
+
+    public Optional<Ticket> findOpenByUser(String guildId, String userId, String category) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT * FROM tickets WHERE guild_id=? AND user_id=? AND category=? " +
+                             "AND status='open' ORDER BY id DESC LIMIT 1")) {
+            ps.setString(1, guildId);
+            ps.setString(2, userId);
+            ps.setString(3, category);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return Optional.of(map(rs));
+            }
+        }
+        return Optional.empty();
+    }
+
+    public void closeTicket(String channelId, String closedBy) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET status='closed', closed_at=? WHERE channel_id=?")) {
+            ps.setLong(1, now);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void claim(String channelId, String staffId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "UPDATE tickets SET claimed_by=? WHERE channel_id=?")) {
+            ps.setString(1, staffId);
+            ps.setString(2, channelId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void addMessage(long ticketId, String userId, String content) throws SQLException {
+        long now = System.currentTimeMillis() / 1000L;
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "INSERT INTO ticket_messages(ticket_id, user_id, content, sent_at) VALUES(?,?,?,?)")) {
+            ps.setLong(1, ticketId);
+            ps.setString(2, userId);
+            ps.setString(3, content);
+            ps.setLong(4, now);
+            ps.executeUpdate();
+        }
+    }
+
+    public List<TicketMessage> getMessages(long ticketId) throws SQLException {
+        List<TicketMessage> out = new ArrayList<>();
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT * FROM ticket_messages WHERE ticket_id=? ORDER BY sent_at ASC")) {
+            ps.setLong(1, ticketId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    out.add(new TicketMessage(
+                            rs.getLong("id"),
+                            rs.getLong("ticket_id"),
+                            rs.getString("user_id"),
+                            rs.getString("content"),
+                            rs.getLong("sent_at")
+                    ));
+                }
+            }
+        }
+        return out;
+    }
+
+    public int countOpen(String guildId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement(
+                     "SELECT COUNT(*) FROM tickets WHERE guild_id=? AND status='open'")) {
+            ps.setString(1, guildId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+        }
+        return 0;
+    }
+
+    private Ticket map(ResultSet rs) throws SQLException {
+        long closedAt = rs.getLong("closed_at");
+        Long closed = rs.wasNull() ? null : closedAt;
+        return new Ticket(
+                rs.getLong("id"),
+                rs.getString("guild_id"),
+                rs.getString("channel_id"),
+                rs.getString("user_id"),
+                rs.getString("category"),
+                rs.getString("claimed_by"),
+                rs.getString("status"),
+                rs.getLong("created_at"),
+                closed
+        );
+    }
+}

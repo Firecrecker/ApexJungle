@@ -1,4 +1,6 @@
-# DiscordBotV2
+# ApexJungle
+
+> **Stato: Beta**
 
 Bot Discord scritto in Java con JDA 5.x. Il repository include ticket con transcript,
 pannelli persistenti per ruoli colore e giochi, gestione di embed salvati e comandi informativi
@@ -42,11 +44,11 @@ cp .env.example .env
 mvn clean package
 
 # 4. Avvia
-java -jar target/DiscordBotV2.jar
+java -jar target/ApexJungle.jar
 ```
 
 Il database SQLite viene creato automaticamente nel percorso `DATABASE_PATH`
-(default `./data/DiscordBotV2.db`). Lo schema iniziale è in `src/main/resources/Schema.sql`.
+(default `./data/ApexJungle.db`). Lo schema iniziale è in `src/main/resources/Schema.sql`.
 
 Le impostazioni principali sono:
 
@@ -128,7 +130,7 @@ vengono aggiornati nelle interazioni successive; la configurazione è salvata ne
 Il bot può essere eseguito localmente o su una VPS con il comando:
 
 ```bash
-java -jar DiscordBotV2.jar
+java -jar ApexJungle.jar
 ```
 
 Per hosting persistenti, usa `DATABASE_PATH` su storage persistente. Compila il progetto con:
@@ -137,7 +139,7 @@ Per hosting persistenti, usa `DATABASE_PATH` su storage persistente. Compila il 
 mvn clean package
 ```
 
-Il JAR eseguibile viene generato in `target/DiscordBotV2.jar`; il file `DiscordBotV2.jar`
+Il JAR eseguibile viene generato in `target/ApexJungle.jar`; il file `ApexJungle.jar`
 presente nella root è l'artefatto aggiornato utilizzabile dagli hosting.
 
 Lo sharding non è configurato; questa architettura è adatta a bot presenti in meno di 2500 server.
@@ -145,7 +147,7 @@ Lo sharding non è configurato; questa architettura è adatta a bot presenti in 
 ## Struttura del progetto
 
 ```text
-src/main/java/com/discordbotv2/
+src/main/java/com/apexjungle/
 ├── Bot.java
 ├── Main.java
 ├── commands/       Comandi slash e gestione pubblicazione
@@ -161,5 +163,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.8.7`. Le release pubblicano il JAR `DiscordBotV2.jar` e il relativo
+La versione applicativa è `1.8.8`. Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

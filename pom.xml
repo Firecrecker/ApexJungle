@@ -1,19 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- ===== FILE: DiscordBotV2/pom.xml ===== -->
+<!-- ===== FILE: ApexJungle/pom.xml ===== -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.discordbotv2</groupId>
-    <artifactId>DiscordBotV2</artifactId>
-    <version>1.8.7</version>
+    <groupId>com.apexjungle</groupId>
+    <artifactId>ApexJungle</artifactId>
+    <version>1.8.8</version>
     <packaging>jar</packaging>
 
-    <name>DiscordBotV2</name>
+    <name>ApexJungle</name>
     <description>
-        Bot Discord all-in-one: moderazione, ticket, AI, embed builder,
-        livelli, economia, giveaway, reminder e utility varie.
+        Bot Discord ApexJungle in beta: ticket, embed, pannelli ruolo e comandi informativi.
     </description>
 
     <properties>
@@ -32,7 +31,7 @@
         <dotenv.version>3.0.0</dotenv.version>
         <junit.version>5.10.2</junit.version>
 
-        <main.class>com.discordbotv2.Main</main.class>
+        <main.class>com.apexjungle.Main</main.class>
     </properties>
 
     <dependencies>
@@ -113,7 +112,7 @@
     </dependencies>
 
     <build>
-        <finalName>DiscordBotV2</finalName>
+        <finalName>ApexJungle</finalName>
         <plugins>
 
             <plugin>
@@ -128,7 +127,7 @@
                 <version>3.2.5</version>
             </plugin>
 
-            <!-- Fat jar eseguibile con java -jar target/DiscordBotV2.jar -->
+            <!-- Fat jar eseguibile con java -jar target/ApexJungle.jar -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>

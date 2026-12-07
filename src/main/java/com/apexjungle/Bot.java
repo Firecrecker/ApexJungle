@@ -1,0 +1,84 @@
+package com.apexjungle;
+
+import com.apexjungle.commands.CommandManager;
+import com.apexjungle.config.Config;
+import com.apexjungle.database.Database;
+import com.apexjungle.database.dao.EmbedDAO;
+import com.apexjungle.database.dao.GuildDAO;
+import com.apexjungle.database.dao.TicketDAO;
+import com.apexjungle.panels.PanelRepository;
+import net.dv8tion.jda.api.JDA;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.io.IOException;
+import java.sql.SQLException;
+
+/**
+ * Singleton che mantiene i riferimenti globali del bot: configurazione,
+ * database, DAO, CommandManager e istanza JDA.
+ */
+public final class Bot {
+
+    private static final Logger log = LoggerFactory.getLogger(Bot.class);
+    private static Bot instance;
+
+    private final Config config;
+    private final Database database;
+
+    private final GuildDAO guildDAO;
+    private final TicketDAO ticketDAO;
+    private final EmbedDAO embedDAO;
+    private final PanelRepository panelRepository;
+    private final CommandManager commandManager;
+
+    private JDA jda;
+
+    private Bot(Config config, Database database) {
+        this.config = config;
+        this.database = database;
+        this.guildDAO = new GuildDAO(database.getDataSource());
+        this.ticketDAO = new TicketDAO(database.getDataSource());
+        this.embedDAO = new EmbedDAO(database.getDataSource());
+        this.panelRepository = new PanelRepository(database.getDataSource());
+        this.commandManager = new CommandManager();
+    }
+
+    public static synchronized void init(Config config) throws SQLException, IOException {
+        if (instance != null) throw new IllegalStateException("Bot già inizializzato");
+        Database db = new Database(config.bot().databasePath());
+        instance = new Bot(config, db);
+        log.info("Bot inizializzato (database={})", config.bot().databasePath());
+    }
+
+    public static Bot get() {
+        if (instance == null) throw new IllegalStateException("Bot non inizializzato");
+        return instance;
+    }
+
+    public void setJda(JDA jda) { this.jda = jda; }
+    public JDA jda() { return jda; }
+    public Config config() { return config; }
+    public Database database() { return database; }
+
+    public GuildDAO guilds() { return guildDAO; }
+    public TicketDAO tickets() { return ticketDAO; }
+    public EmbedDAO embeds() { return embedDAO; }
+    public PanelRepository panels() { return panelRepository; }
+
+    public CommandManager commandManager() { return commandManager; }
+
+    public void shutdown() {
+        try {
+            if (jda != null) jda.shutdown();
+        } catch (Exception e) {
+            log.warn("Errore durante lo shutdown di JDA", e);
+        }
+        try {
+            database.close();
+        } catch (Exception e) {
+            log.warn("Errore chiusura database", e);
+        }
+        log.info("Bot spento correttamente");
+    }
+}

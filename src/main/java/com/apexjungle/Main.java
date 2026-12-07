@@ -1,0 +1,102 @@
+package com.apexjungle;
+
+import com.apexjungle.commands.CommandManager;
+import com.apexjungle.commands.embed.EmbedAddButtonCommand;
+import com.apexjungle.commands.embed.EmbedButtonsCommand;
+import com.apexjungle.commands.embed.EmbedCreateCommand;
+import com.apexjungle.commands.embed.EmbedDeleteCommand;
+import com.apexjungle.commands.embed.EmbedEditCommand;
+import com.apexjungle.commands.embed.EmbedListCommand;
+import com.apexjungle.commands.embed.EmbedRemoveButtonCommand;
+import com.apexjungle.commands.embed.EmbedSendCommand;
+import com.apexjungle.commands.info.CandidatureCommand;
+import com.apexjungle.commands.info.MinecraftCommand;
+import com.apexjungle.commands.info.RegolamentoMcCommand;
+import com.apexjungle.commands.tickets.TicketCloseCommand;
+import com.apexjungle.commands.tickets.TicketPanelCommand;
+import com.apexjungle.commands.panels.SetupColorPanelCommand;
+import com.apexjungle.commands.panels.SetupGamesPanelCommand;
+import com.apexjungle.config.Config;
+import com.apexjungle.listeners.ReadyListener;
+import com.apexjungle.listeners.SlashCommandListener;
+import com.apexjungle.listeners.TicketButtonListener;
+import com.apexjungle.listeners.TicketModalListener;
+import com.apexjungle.listeners.TicketSelectListener;
+import com.apexjungle.listeners.RolePanelListener;
+import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.requests.GatewayIntent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.EnumSet;
+import java.util.TimeZone;
+
+public final class Main {
+
+    private static final Logger log = LoggerFactory.getLogger(Main.class);
+
+    private Main() {}
+
+    public static void main(String[] args) {
+        try {
+            Config config = Config.load();
+            TimeZone.setDefault(TimeZone.getTimeZone(config.bot().timezone()));
+
+            Bot.init(config);
+            log.info("Database e DAO pronti");
+
+            CommandManager cmdManager = Bot.get().commandManager();
+
+            // ---- Ticket ----
+            cmdManager.register(new TicketPanelCommand());
+            cmdManager.register(new TicketCloseCommand());
+
+            // ---- Embed ----
+            cmdManager.register(new EmbedCreateCommand());
+            cmdManager.register(new EmbedListCommand());
+            cmdManager.register(new EmbedSendCommand());
+            cmdManager.register(new EmbedEditCommand());
+            cmdManager.register(new EmbedDeleteCommand());
+            cmdManager.register(new EmbedAddButtonCommand());
+            cmdManager.register(new EmbedRemoveButtonCommand());
+            cmdManager.register(new EmbedButtonsCommand());
+
+            // ---- Info (ApexJungle) ----
+            cmdManager.register(new RegolamentoMcCommand());
+            cmdManager.register(new MinecraftCommand());
+            cmdManager.register(new CandidatureCommand());
+            cmdManager.register(new SetupColorPanelCommand());
+            cmdManager.register(new SetupGamesPanelCommand());
+
+            log.info("Comandi registrati in memoria: {}", cmdManager.getCommands().size());
+
+            EnumSet<GatewayIntent> intents = EnumSet.noneOf(GatewayIntent.class);
+
+            JDA jda = JDABuilder.create(config.bot().token(), intents)
+                    .addEventListeners(
+                            new ReadyListener(),
+                            new SlashCommandListener(cmdManager),
+                            new TicketSelectListener(),
+                            new TicketModalListener(),
+                            new TicketButtonListener(),
+                            new RolePanelListener()
+                    )
+                    .build();
+
+            jda.awaitReady();
+            Bot.get().setJda(jda);
+
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                log.info("Ricevuto segnale di shutdown...");
+                Bot.get().shutdown();
+            }, "ApexJungle-shutdown"));
+
+            log.info("ApexJungle Bot avviato con successo");
+
+        } catch (Exception e) {
+            log.error("Errore fatale durante l'avvio", e);
+            System.exit(1);
+        }
+    }
+}
