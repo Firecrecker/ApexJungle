@@ -66,9 +66,10 @@ public class TicketService {
     public static String getConfiguredStaffRoleId(String guildId) {
         try {
             var setting = Bot.get().tickets().getSetting(guildId, "staff_role_id");
-            if (setting.isPresent() && !setting.get().isBlank()) return setting.get();
+            if (setting.isPresent() && !setting.get().isBlank()) return setting.get().trim();
         } catch (Exception ignored) {}
-        return Bot.get().config().bot().staffRoleId();
+        String configuredRoleId = Bot.get().config().bot().staffRoleId();
+        return configuredRoleId == null ? null : configuredRoleId.trim();
     }
 
     public static String getConfiguredLogChannelId(String guildId) {
@@ -173,6 +174,7 @@ public class TicketService {
         String lockKey = guild.getId() + ":" + member.getId() + ":" + key;
         Object lock = ticketCreationLocks[Math.floorMod(lockKey.hashCode(), ticketCreationLocks.length)];
         synchronized (lock) {
+            TextChannel createdChannel = null;
             try {
                 var existing = Bot.get().tickets().findOpenByUser(guild.getId(), member.getId(), key);
                 if (existing.isPresent()) {
@@ -181,11 +183,57 @@ public class TicketService {
                     Bot.get().tickets().closeTicket(existing.get().channelId(), "system");
                 }
                 var categoryConfig = Bot.get().tickets().findCategory(guild.getId(), key);
-                if (categoryConfig.isEmpty() || categoryConfig.get().discordCategoryId().isBlank()) return null;
-                Category category = guild.getCategoryById(categoryConfig.get().discordCategoryId());
-                if (category == null) return null;
+                if (categoryConfig.isEmpty() || !categoryConfig.get().active()) {
+                    log.warn("Categoria ticket personalizzata {} non trovata o disattivata nella guild {}",
+                            key, guild.getId());
+                    return null;
+                }
+                String categoryId = categoryConfig.get().discordCategoryId();
+                if (categoryId == null || categoryId.isBlank()) {
+                    log.error("Categoria Discord non configurata per il ticket personalizzato {}", key);
+                    return null;
+                }
+                Category category;
+                try {
+                    category = guild.getCategoryById(categoryId.trim());
+                } catch (IllegalArgumentException error) {
+                    log.error("ID categoria Discord non valido per il ticket personalizzato {}", key);
+                    return null;
+                }
+                if (category == null) {
+                    log.error("Categoria Discord {} del ticket personalizzato {} non trovata nella guild {}",
+                            categoryId, key, guild.getId());
+                    return null;
+                }
+
                 String staffRoleId = getConfiguredStaffRoleId(guild.getId());
-                Role staffRole = staffRoleId == null ? null : guild.getRoleById(staffRoleId);
+                if (staffRoleId == null || staffRoleId.isBlank()) {
+                    log.error("Ruolo staff non configurato per la guild {}. Impostarlo in /ticket-config → Generale.",
+                            guild.getId());
+                    return null;
+                }
+                Role staffRole = getRoleIfConfigured(guild, staffRoleId);
+                if (staffRole == null) {
+                    log.error("Ruolo staff {} non valido o non trovato nella guild {}",
+                            staffRoleId, guild.getId());
+                    return null;
+                }
+                String transcriptChannelId = categoryConfig.get().transcriptChannelId();
+                if (transcriptChannelId == null || transcriptChannelId.isBlank()) {
+                    log.error("Canale transcript non configurato per il ticket personalizzato {}", key);
+                    return null;
+                }
+                try {
+                    if (guild.getTextChannelById(transcriptChannelId.trim()) == null) {
+                        log.error("Canale transcript {} del ticket personalizzato {} non trovato nella guild {}",
+                                transcriptChannelId, key, guild.getId());
+                        return null;
+                    }
+                } catch (IllegalArgumentException error) {
+                    log.error("ID canale transcript non valido per il ticket personalizzato {}", key);
+                    return null;
+                }
+
                 String sanitized = sanitizeUsername(member.getUser().getName(), member.getId());
                 var action = guild.createTextChannel("ticket-" + sanitized, category)
                         .addPermissionOverride(guild.getPublicRole(), null, EnumSet.of(Permission.VIEW_CHANNEL))
@@ -193,23 +241,46 @@ public class TicketService {
                                 EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
                                         Permission.MESSAGE_HISTORY, Permission.MESSAGE_ATTACH_FILES),
                                 null);
-                if (staffRole != null) {
-                    action = action.addPermissionOverride(staffRole,
-                            EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
-                                    Permission.MESSAGE_HISTORY, Permission.MANAGE_CHANNEL),
-                            null);
-                }
-                TextChannel channel = action
+                action = action.addPermissionOverride(staffRole,
+                        EnumSet.of(Permission.VIEW_CHANNEL, Permission.MESSAGE_SEND,
+                                Permission.MESSAGE_HISTORY, Permission.MANAGE_CHANNEL),
+                        null);
+                createdChannel = action
                         .setTopic("Ticket " + label + " di " + member.getUser().getName())
                         .complete();
                 long ticketNumber = Bot.get().tickets().nextTicketNumber(guild.getId());
-                channel.getManager().setName(numberedTicketName(sanitized, ticketNumber)).complete();
-                Bot.get().tickets().create(guild.getId(), channel.getId(), member.getId(), key);
-                return new TicketCreationResult(channel, true);
+                createdChannel.getManager().setName(numberedTicketName(sanitized, ticketNumber)).complete();
+                Bot.get().tickets().create(guild.getId(), createdChannel.getId(), member.getId(), key);
+                return new TicketCreationResult(createdChannel, true);
             } catch (Exception error) {
                 log.error("Errore creazione ticket personalizzato {} per {}", key, member.getId(), error);
+                if (createdChannel != null) {
+                    String failedChannelId = createdChannel.getId();
+                    createdChannel.delete().queue(
+                            ignored -> {},
+                            deleteError -> log.warn("Impossibile rimuovere il canale ticket incompleto {}",
+                                    failedChannelId, deleteError));
+                }
                 return null;
             }
+        }
+    }
+
+    static Role getRoleIfConfigured(Guild guild, String roleId) {
+        if (guild == null || roleId == null || roleId.isBlank()) return null;
+        try {
+            return guild.getRoleById(roleId.trim());
+        } catch (IllegalArgumentException error) {
+            return null;
+        }
+    }
+
+    private static Category getCategoryIfConfigured(Guild guild, String categoryId) {
+        if (guild == null || categoryId == null || categoryId.isBlank()) return null;
+        try {
+            return guild.getCategoryById(categoryId.trim());
+        } catch (IllegalArgumentException error) {
+            return null;
         }
     }
 
@@ -336,7 +407,7 @@ public class TicketService {
                     type.key, type.name());
             return null;
         }
-        Category category = guild.getCategoryById(info.categoryId());
+        Category category = getCategoryIfConfigured(guild, info.categoryId());
         if (category == null) {
             log.error("Categoria ticket {} non trovata nella guild {}: {}",
                     type.key, guild.getId(), info.categoryId());
@@ -348,7 +419,7 @@ public class TicketService {
             log.error("Ruolo staff non configurato. Impostare STAFF_ROLE_ID prima di creare ticket.");
             return null;
         }
-        Role staffRole = guild.getRoleById(staffRoleId);
+        Role staffRole = getRoleIfConfigured(guild, staffRoleId);
         if (staffRole == null) {
             log.error("Ruolo staff {} non trovato nella guild {}",
                     staffRoleId, guild.getId());
@@ -420,6 +491,27 @@ public class TicketService {
     }
 
     public boolean sendTranscript(Guild guild, TextChannel channel, CategoryType type) {
+        try {
+            var ticket = Bot.get().tickets().findByChannel(channel.getId());
+            if (ticket.isPresent()) {
+                var category = Bot.get().tickets().findCategory(
+                        guild.getId(), ticket.get().category());
+                if (category.isPresent()) {
+                    return sendCustomTranscript(guild, channel,
+                            category.get().key(), category.get().label());
+                }
+                if (!isBuiltInCategory(ticket.get().category())) {
+                    log.error("Categoria personalizzata {} del ticket {} non trovata; transcript non inviato",
+                            ticket.get().category(), channel.getId());
+                    return false;
+                }
+            }
+        } catch (Exception error) {
+            log.error("Impossibile determinare la categoria del ticket {} per il transcript",
+                    channel.getId(), error);
+            return false;
+        }
+
         BotConfig cfg = Bot.get().config().bot();
         CategoryInfo info = getInfo(guild.getId(), cfg, type);
         if (info.transcriptChannelId() == null || info.transcriptChannelId().isBlank()) {
@@ -428,7 +520,13 @@ public class TicketService {
             return false;
         }
 
-        TextChannel transcriptChannel = guild.getTextChannelById(info.transcriptChannelId());
+        TextChannel transcriptChannel;
+        try {
+            transcriptChannel = guild.getTextChannelById(info.transcriptChannelId().trim());
+        } catch (IllegalArgumentException error) {
+            log.error("ID canale transcript non valido per {}", type.key);
+            return false;
+        }
         if (transcriptChannel == null) {
             log.error("Canale transcript {} non trovato nella guild {}.",
                     info.transcriptChannelId(), guild.getId());
@@ -471,14 +569,29 @@ public class TicketService {
         }
     }
 
+    private static boolean isBuiltInCategory(String key) {
+        for (CategoryType type : CategoryType.values()) {
+            if (type.key.equals(key)) return true;
+        }
+        return false;
+    }
+
     public boolean sendCustomTranscript(Guild guild, TextChannel channel,
                                         String key, String label) {
         try {
             var category = Bot.get().tickets().findCategory(guild.getId(), key);
-            if (category.isEmpty() || category.get().transcriptChannelId().isBlank()) return false;
+            if (category.isEmpty() || category.get().transcriptChannelId() == null
+                    || category.get().transcriptChannelId().isBlank()) {
+                log.error("Canale transcript non configurato per il ticket personalizzato {}", key);
+                return false;
+            }
             TextChannel transcriptChannel = guild.getTextChannelById(
-                    category.get().transcriptChannelId());
-            if (transcriptChannel == null) return false;
+                    category.get().transcriptChannelId().trim());
+            if (transcriptChannel == null) {
+                log.error("Canale transcript {} non trovato per il ticket personalizzato {}",
+                        category.get().transcriptChannelId(), key);
+                return false;
+            }
             StringBuilder sb = new StringBuilder();
             sb.append("=== Transcript del ticket: ").append(channel.getName()).append(" ===\n");
             sb.append("Categoria: ").append(label).append("\n");
@@ -526,11 +639,13 @@ public class TicketService {
 
     public boolean closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
         boolean transcriptSent;
+        String categoryLabel = type.label;
         try {
             var ticket = Bot.get().tickets().findByChannel(channel.getId());
             if (ticket.isPresent()) {
                 var custom = Bot.get().tickets().findCategory(guild.getId(), ticket.get().category());
                 if (custom.isPresent()) {
+                    categoryLabel = custom.get().label();
                     transcriptSent = sendCustomTranscript(guild, channel,
                             custom.get().key(), custom.get().label());
                 } else {
@@ -540,7 +655,9 @@ public class TicketService {
                 transcriptSent = sendTranscript(guild, channel, type);
             }
         } catch (Exception error) {
-            transcriptSent = sendTranscript(guild, channel, type);
+            log.error("Impossibile leggere i dati del ticket {} prima della chiusura",
+                    channel.getId(), error);
+            return false;
         }
         if (!transcriptSent) {
             return false;
@@ -563,7 +680,7 @@ public class TicketService {
                         .setColor(new Color(0xED4245))
                         .addField("Canale", channel.getName(), true)
                         .addField("Chiuso da", closer.getAsMention(), true)
-                        .addField("Categoria", type.label, false)
+                        .addField("Categoria", categoryLabel, false)
                         .setFooter("by ApexJungle")
                         .setTimestamp(java.time.Instant.now());
                 logChannel.sendMessageEmbeds(eb.build()).queue();

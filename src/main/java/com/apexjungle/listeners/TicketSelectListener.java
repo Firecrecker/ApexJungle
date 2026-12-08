@@ -48,11 +48,16 @@ public class TicketSelectListener extends ListenerAdapter {
                 var customCategory = com.apexjungle.Bot.get().tickets()
                         .findCategory(guild.getId(), key);
                 if (customCategory.isPresent()) {
+                    if (!customCategory.get().active()) {
+                        event.reply("❌ Questa categoria ticket è stata disattivata. Scegline un'altra.")
+                                .setEphemeral(true).queue();
+                        return;
+                    }
                     event.deferReply(true).queue();
                     var customResult = ticketService.createCustomTicket(
                             guild, member, key, customCategory.get().label());
                     if (customResult == null) {
-                        event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
+                        event.getHook().sendMessage(customTicketSetupError())
                                 .setEphemeral(true).queue();
                     } else if (!customResult.created()) {
                         event.getHook().sendMessage("Hai già un ticket aperto: "
@@ -69,14 +74,25 @@ public class TicketSelectListener extends ListenerAdapter {
                     }
                     return;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                log.error("Impossibile leggere la categoria ticket {} nella guild {}",
+                        key, guild.getId(), error);
+                event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+                        .setEphemeral(true).queue();
+                return;
             }
             TicketService.CategoryType type = switch (key) {
                 case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
                 case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
                 case "altro" -> TicketService.CategoryType.OTHER;
-                default -> TicketService.CategoryType.REPORT;
+                case "report_user" -> TicketService.CategoryType.REPORT;
+                default -> null;
             };
+            if (type == null) {
+                event.reply("❌ Categoria ticket non valida. Riapri il pannello aggiornato.")
+                        .setEphemeral(true).queue();
+                return;
+            }
             event.deferReply(true).queue();
             TicketService.TicketCreationResult result =
                     ticketService.createTicket(guild, member, type);
@@ -106,6 +122,11 @@ public class TicketSelectListener extends ListenerAdapter {
                 var customCategory = com.apexjungle.Bot.get().tickets()
                         .findCategory(event.getGuild().getId(), key);
                 if (customCategory.isPresent()) {
+                    if (!customCategory.get().active()) {
+                        event.reply("❌ Questa categoria ticket è stata disattivata. Scegline un'altra.")
+                                .setEphemeral(true).queue();
+                        return;
+                    }
                     TextInput topic = TextInput.create("ticket_topic",
                                     "Descrivi brevemente il tuo problema",
                                     TextInputStyle.PARAGRAPH)
@@ -135,8 +156,16 @@ public class TicketSelectListener extends ListenerAdapter {
                     event.replyModal(modal).queue();
                     return;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception error) {
+                log.error("Impossibile leggere la categoria ticket {} nella guild {}",
+                        key, event.getGuild().getId(), error);
+                event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+                        .setEphemeral(true).queue();
+                return;
             }
+            event.reply("❌ Categoria ticket non valida. Riapri il pannello aggiornato.")
+                    .setEphemeral(true).queue();
+            return;
         }
 
         // ---- REPORT USER: apri modale ----
@@ -312,10 +341,15 @@ public class TicketSelectListener extends ListenerAdapter {
             var custom = com.apexjungle.Bot.get().tickets()
                     .findCategory(event.getGuild().getId(), key);
             if (custom.isPresent()) {
+                if (!custom.get().active()) {
+                    event.reply("❌ Questa categoria ticket è stata disattivata.")
+                            .setEphemeral(true).queue();
+                    return;
+                }
                 var customResult = ticketService.createCustomTicket(
                         event.getGuild(), target, key, custom.get().label());
                 if (customResult == null) {
-                    event.reply("❌ Non riesco a creare il ticket.")
+                    event.reply(customTicketSetupError())
                             .setEphemeral(true).queue();
                 } else if (!customResult.created()) {
                     event.reply("L'utente ha già un ticket aperto in questa categoria: "
@@ -331,14 +365,25 @@ public class TicketSelectListener extends ListenerAdapter {
                 }
                 return;
             }
-        } catch (Exception ignored) {
+        } catch (Exception error) {
+            log.error("Impossibile leggere la categoria ticket {} nella guild {}",
+                    key, event.getGuild().getId(), error);
+            event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+                    .setEphemeral(true).queue();
+            return;
         }
         TicketService.CategoryType type = switch (key) {
             case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
             case "supporto_minecraft" -> TicketService.CategoryType.MINECRAFT;
             case "altro" -> TicketService.CategoryType.OTHER;
-            default -> TicketService.CategoryType.REPORT;
+            case "report_user" -> TicketService.CategoryType.REPORT;
+            default -> null;
         };
+        if (type == null) {
+            event.reply("❌ Categoria ticket non valida.")
+                    .setEphemeral(true).queue();
+            return;
+        }
         var result = ticketService.createTicket(event.getGuild(), target, type);
         if (result == null) {
             event.reply("❌ Non riesco a creare il ticket.")
@@ -353,5 +398,12 @@ public class TicketSelectListener extends ListenerAdapter {
             event.reply("✅ Ticket creato in " + result.channel().getAsMention())
                     .setEphemeral(false).queue();
         }
+    }
+
+    private static String customTicketSetupError() {
+        return "❌ Non riesco a creare il ticket. Un amministratore controlli in "
+                + "**/ticket-config → Generale** il ruolo staff e, nella categoria, "
+                + "la categoria Discord e il canale transcript. Verificare anche che il bot "
+                + "abbia il permesso **Gestisci canali**.";
     }
 }

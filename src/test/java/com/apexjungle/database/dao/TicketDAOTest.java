@@ -129,4 +129,22 @@ class TicketDAOTest {
             restartedDatabase.close();
         }
     }
+
+    @Test
+    void inactiveCustomCategoryRemainsEditableButIsNotShownAsAnOpenOption() throws Exception {
+        Database database = new Database(tempDirectory.resolve("inactive-category.db").toString());
+        try {
+            TicketDAO tickets = new TicketDAO(database.getDataSource());
+            tickets.saveCategory(new TicketCategory(
+                    "guild", "random-category", "Categoria casuale", "🎲",
+                    "category-id", "transcript-id", false, 1));
+
+            assertFalse(tickets.listCategories("guild").stream()
+                    .anyMatch(category -> category.key().equals("random-category")));
+            assertFalse(tickets.findCategory("guild", "random-category")
+                    .orElseThrow().active());
+        } finally {
+            database.close();
+        }
+    }
 }

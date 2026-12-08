@@ -72,6 +72,9 @@ L'amministratore può usare `/ticket-config` e scegliere nel pannello:
 
 La configurazione viene validata e salvata nel database SQLite. Le ID Discord non sono più
 necessarie nel `.env`; il bot usa esclusivamente gli ID salvati dal pannello.
+Prima di aprire ticket, configura un ruolo staff in **Generali**; ogni categoria deve puntare
+a una categoria Discord e a un canale testuale transcript esistenti. Il bot deve avere il
+permesso **Gestisci canali** e poter inviare messaggi nel canale transcript.
 
 ## Comandi disponibili
 

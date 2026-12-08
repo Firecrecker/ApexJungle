@@ -310,29 +310,44 @@ public class TicketModalListener extends ListenerAdapter {
         }
 
         String key = event.getModalId().substring("ticket:topic-modal:".length());
+        java.util.Optional<com.apexjungle.database.model.TicketCategory> customCategory;
         try {
-            var customCategory = Bot.get().tickets()
+            customCategory = Bot.get().tickets()
                     .findCategory(event.getGuild().getId(), key);
-            if (customCategory.isPresent()) {
-                event.deferReply(true).queue();
-                String topic = TicketService.escapeReportMentions(
-                        event.getValue("ticket_topic").getAsString());
-                var result = ticketService.createCustomTicket(
-                        event.getGuild(), event.getMember(), key,
-                        customCategory.get().label());
-                if (result == null) {
-                    event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
-                            .setEphemeral(true).queue();
-                    return;
-                }
-                if (!result.created()) {
-                    event.getHook().sendMessage("Hai già un ticket aperto per questa categoria: "
-                                    + result.channel().getAsMention())
-                            .setEphemeral(true).queue();
-                    return;
-                }
+        } catch (Exception error) {
+            log.error("Impossibile leggere la categoria ticket {} nella guild {}",
+                    key, event.getGuild().getId(), error);
+            event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+                    .setEphemeral(true).queue();
+            return;
+        }
+
+        if (customCategory.isPresent()) {
+            var category = customCategory.get();
+            if (!category.active()) {
+                event.reply("❌ Questa categoria ticket è stata disattivata. Riapri il pannello aggiornato.")
+                        .setEphemeral(true).queue();
+                return;
+            }
+            event.deferReply(true).queue();
+            String topic = TicketService.escapeReportMentions(
+                    event.getValue("ticket_topic").getAsString());
+            var result = ticketService.createCustomTicket(
+                    event.getGuild(), event.getMember(), key, category.label());
+            if (result == null) {
+                event.getHook().sendMessage(customTicketSetupError())
+                        .setEphemeral(true).queue();
+                return;
+            }
+            if (!result.created()) {
+                event.getHook().sendMessage("Hai già un ticket aperto per questa categoria: "
+                                + result.channel().getAsMention())
+                        .setEphemeral(true).queue();
+                return;
+            }
+            try {
                 EmbedBuilder eb = new EmbedBuilder()
-                        .setTitle("🎫 " + customCategory.get().label())
+                        .setTitle("🎫 " + category.label())
                         .setDescription("Ticket aperto da " + event.getUser().getAsMention())
                         .addField("Argomento", topic, false)
                         .setColor(new Color(0x5865F2))
@@ -357,9 +372,15 @@ public class TicketModalListener extends ListenerAdapter {
                 event.getHook().sendMessage("✅ Ticket aperto in "
                                 + result.channel().getAsMention())
                         .setEphemeral(true).queue();
-                return;
+            } catch (Exception error) {
+                log.error("Ticket {} creato ma impossibile inviare il messaggio iniziale",
+                        result.channel().getId(), error);
+                event.getHook().sendMessage("⚠️ Il ticket è stato creato in "
+                                + result.channel().getAsMention()
+                                + ", ma non sono riuscito a inviare il messaggio iniziale. Avvisa lo staff.")
+                        .setEphemeral(true).queue();
             }
-        } catch (Exception ignored) {
+            return;
         }
         TicketService.CategoryType type = switch (key) {
             case "supporto_generale" -> TicketService.CategoryType.SUPPORT;
@@ -414,5 +435,12 @@ public class TicketModalListener extends ListenerAdapter {
         event.getHook().sendMessage("✅ Ticket aperto in " + channel.getAsMention())
                 .setEphemeral(true).queue();
         log.info("Ticket {} aperto da {} in {}", type.key, event.getUser().getName(), channel.getName());
+    }
+
+    private static String customTicketSetupError() {
+        return "❌ Non riesco a creare il ticket. Un amministratore controlli in "
+                + "**/ticket-config → Generale** il ruolo staff e, nella categoria, "
+                + "la categoria Discord e il canale transcript. Verificare anche che il bot "
+                + "abbia il permesso **Gestisci canali**.";
     }
 }
