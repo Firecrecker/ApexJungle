@@ -3,8 +3,8 @@
 > **Stato: Beta**
 
 Bot Discord scritto in Java con JDA 5.x. Il repository include ticket con transcript,
-pannelli persistenti per ruoli colore e giochi, gestione di embed salvati e comandi informativi
-per il server.
+pannelli persistenti per ruoli colore e giochi, gestione di embed salvati e moderazione
+con storico dei case.
 
 ## Funzioni disponibili
 
@@ -13,10 +13,13 @@ per il server.
 - Transcript salvato prima della chiusura e eliminazione del canale ticket.
 - Pannelli persistenti per assegnare ruoli colore o giochi.
 - Creazione, modifica, invio ed eliminazione di embed salvati nel database.
-- Comandi informativi per regolamento Minecraft, stato/server Minecraft e candidature.
+- Log degli eventi del server configurabili da Discord.
+- Messaggi di benvenuto e uscita e ruolo automatico per i nuovi membri.
+- Giveaway con iscrizione tramite pulsante, estrazione automatica e reroll.
+- Moderazione con warning, timeout, kick, ban, purge e case persistenti per server.
 - Database SQLite locale con schema creato automaticamente.
 
-Il bot non contiene al momento comandi slash AI, moderazione completa, economia, livelli,
+Il bot non contiene al momento comandi slash AI, economia, livelli,
 giveaway, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` presenti nel file
 `.env.example` non sono utilizzate da alcun comando disponibile.
 
@@ -25,10 +28,14 @@ giveaway, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` prese
 - JDK 17 o superiore.
 - Maven 3.9 o superiore.
 - Un'applicazione Discord con bot creata nel Developer Portal.
-- Permesso `Manage Roles` sul ruolo del bot per i pannelli ruolo.
+- Permesso `Manage Roles` sul ruolo del bot per i pannelli ruolo e l'autorole.
 - Permessi `Manage Channels` e `Manage Roles` per la creazione e gestione dei ticket.
+- Permessi `Moderate Members`, `Kick Members`, `Ban Members`, `Manage Messages` e
+  `Read Message History` per i comandi di moderazione.
 - Intent privilegiato `Message Content Intent` necessario per archiviare i messaggi dei ticket.
-- Intent `Server Members Intent` necessario per recuperare membri nei ticket e nei menu contestuali.
+- Intent privilegiato `Server Members Intent` **obbligatorio**: se non è attivo nel Developer Portal
+  il bot non riesce a connettersi.
+- Permesso `View Audit Log` per registrare ban, timeout, nickname e ruoli nei log degli eventi.
 
 ## Configurazione
 
@@ -147,13 +154,95 @@ Il bot valida che ogni ruolo esista, non sia integrato o pubblico e possa essere
 Sono supportate fino a 25 opzioni per pannello. I pannelli possono essere inviati un'unica volta e
 vengono aggiornati nelle interazioni successive; la configurazione è salvata nel database.
 
-### Informazioni
+### Moderazione
 
 | Comando | Permesso | Descrizione |
 |---|---|---|
-| `/regolamentomc` | Amministratore | Invia il regolamento Minecraft configurato nel codice |
-| `/minecraft` | Amministratore | Invia le informazioni del server Minecraft |
-| `/candidature` | Amministratore | Invia il pannello informazioni candidature |
+| `/warn <utente> [motivo]` | Metti in timeout i membri | Assegna un warning |
+| `/warnings <utente>` | Metti in timeout i membri | Mostra i warning attivi |
+| `/clearwarns <utente>` | Metti in timeout i membri | Revoca i warning attivi conservandone lo storico |
+| `/timeout <utente> <durata> [motivo]` | Metti in timeout i membri | Timeout da 1 secondo a 28 giorni (`10m`, `2h`, `7d`, `1d12h`) |
+| `/kick <utente> [motivo]` | Espelli membri | Espelle un membro |
+| `/ban <utente> [motivo] [giorni_messaggi_da_cancellare]` | Banna membri | Banna un utente, anche fuori dal server |
+| `/unban <utente>` | Banna membri | Revoca un ban (incolla l'ID dell'utente) |
+| `/purge <quantità> [utente]` | Gestisci messaggi | Elimina fino a 100 messaggi recenti del canale |
+| `/modlogs <utente>` | Metti in timeout i membri | Mostra gli ultimi 15 case dell'utente |
+| `/case <id>` | Metti in timeout i membri | Mostra un case del server |
+| `/modconfig canale\|mostra\|disattiva` | Amministratore | Configura il canale dei log di moderazione |
+
+Ogni azione crea un case salvato nel database. L'ID è unico in tutto il bot, quindi la numerazione
+di un singolo server può avere salti. Un case con "Esito non confermato" indica che Discord non ha
+risposto: verifica nel server prima di ripetere l'azione.
+
+`/clearwarns` non cancella nulla: crea un nuovo case, disattiva i warning attivi e li collega a quel
+case. I case originali restano visibili come "Revocato dal case #N".
+
+Nessuno, amministratori compresi, può agire su membri con ruolo pari o superiore al proprio; fa
+eccezione il proprietario del server. Anche il ruolo del bot deve essere più alto di quello
+dell'utente. Il ruolo staff dei ticket non concede permessi di moderazione.
+
+`/purge` ignora i messaggi più vecchi di 14 giorni e, con il filtro utente, esamina al massimo gli
+ultimi 1000 messaggi del canale.
+
+### Log degli eventi
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/logconfig canale <canale>` | Amministratore | Imposta il canale dei log e attiva il logging |
+| `/logconfig evento <tipo> <attivo>` | Amministratore | Attiva o disattiva un tipo di evento |
+| `/logconfig contenuti <attivo>` | Amministratore | Include o esclude testo e nomi degli allegati |
+| `/logconfig mostra` | Amministratore | Mostra configurazione e permessi mancanti |
+| `/logconfig disattiva` | Amministratore | Disattiva i log conservando le altre impostazioni |
+
+Il logging è spento finché non viene impostato un canale. Sono attivi in partenza messaggi eliminati
+e modificati, ingressi e uscite, ban, timeout e nickname; ruoli e canali vocali vanno attivati.
+
+- **Privacy:** testo e allegati sono esclusi finché non si usa `/logconfig contenuti`. I messaggi
+  recenti restano solo in memoria (massimo 10.000, per 24 ore) e non vengono salvati nel database.
+  Dopo un riavvio il contenuto dei messaggi precedenti risulta "non disponibile".
+- **Esclusioni:** canali ticket e relativi thread, messaggi di bot e webhook, azioni di ApexJungle.
+  Le azioni di moderazione del bot sono nel canale di `/modconfig`.
+- **Limiti di Discord:** non viene indicato chi ha eliminato un messaggio, la scadenza naturale di un
+  timeout non genera eventi e un'uscita non è distinguibile da un'espulsione. I timeout applicati
+  da AutoMod non vengono registrati.
+
+### Benvenuto e autorole
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/welcome canale <canale> [tipo]` | Amministratore | Imposta e attiva il canale di benvenuto o di uscita |
+| `/welcome messaggio [tipo]` | Amministratore | Apre una finestra per scrivere il messaggio |
+| `/welcome ruolo <ruolo>` | Amministratore | Imposta e attiva il ruolo dei nuovi membri |
+| `/welcome attiva <funzione>` | Amministratore | Riattiva una funzione già configurata |
+| `/welcome disattiva [funzione]` | Amministratore | Disattiva una funzione, o tutte |
+| `/welcome test` | Amministratore | Mostra l'anteprima solo a chi la richiede, con i problemi trovati |
+| `/welcome mostra` | Amministratore | Mostra la configurazione attuale |
+
+Segnaposto: `{user}`, `{server}` e `{membercount}`. Nei messaggi di uscita `{user}` è il nome.
+Il benvenuto notifica solo il nuovo membro; `@everyone`, `@here` e i ruoli non generano notifiche.
+
+- **Autorole:** il ruolo deve essere inferiore a quello del bot e di chi lo configura, e non può avere
+  permessi amministrativi o di moderazione. Se il server richiede di accettare le regole, viene
+  assegnato dopo l'accettazione.
+- **Limiti:** i bot sono esclusi. Chi entra mentre il bot è spento non riceve né messaggio né ruolo;
+  dopo un riavvio, chi doveva ancora accettare le regole può non ricevere il ruolo. Il messaggio di
+  uscita viene inviato anche per chi è stato espulso o bannato.
+
+### Giveaway
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/giveaway create <premio> <durata> [vincitori] [canale]` | Gestisci server | Pubblica un giveaway con il pulsante **Partecipa** |
+| `/giveaway end <id>` | Gestisci server | Conclude subito ed estrae i vincitori |
+| `/giveaway reroll <id> [numero]` | Gestisci server | Estrae altri vincitori tra chi non ha ancora vinto |
+
+L'ID è in fondo al messaggio del giveaway. Durata da 1 minuto a 28 giorni, fino a 20 vincitori e
+20 giveaway attivi per server. Nel canale il bot deve poter vedere, scrivere e incorporare link.
+
+- Scadenze e contatore dei partecipanti vengono controllati ogni 15 secondi. I giveaway scaduti a bot
+  spento vengono conclusi all'avvio.
+- Chi non è più nel server non può vincere. Il reroll non annulla i vincitori precedenti.
+- Se il bot si spegne subito dopo l'annuncio, questo può essere ripetuto con gli stessi vincitori.
 
 ## Hosting
 
@@ -205,9 +294,9 @@ src/main/java/com/apexjungle/
 ├── commands/       Comandi slash e gestione pubblicazione
 ├── config/         Configurazione da environment/.env
 ├── database/       HikariCP, SQLite, DAO e modelli
-├── listeners/      Listener JDA per ticket e pannelli ruolo
+├── listeners/      Listener JDA per ticket, pannelli ruolo, log eventi, benvenuto e giveaway
 ├── panels/         Pannelli ruolo e servizi di validazione
-└── services/       Logica ticket
+└── services/       Logica ticket, moderazione, log eventi, benvenuto e giveaway
 src/main/resources/
 ├── Schema.sql
 └── logback.xml

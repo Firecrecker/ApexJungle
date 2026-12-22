@@ -18,5 +18,25 @@ public record GuildConfig(
         int starboardThreshold,
         String muteRole,
         String levelChannel,
-        String suggestionsChannel
-) {}
+        String suggestionsChannel,
+        boolean welcomeEnabled,
+        boolean goodbyeEnabled,
+        boolean autoroleEnabled
+) {
+    public boolean enabled(WelcomeFeature feature) {
+        return switch (feature) {
+            case WELCOME -> welcomeEnabled;
+            case GOODBYE -> goodbyeEnabled;
+            case AUTOROLE -> autoroleEnabled;
+        };
+    }
+
+    /** Canale o ruolo configurato per la funzione, null se assente. */
+    public String target(WelcomeFeature feature) {
+        return switch (feature) {
+            case WELCOME -> welcomeChannel;
+            case GOODBYE -> goodbyeChannel;
+            case AUTOROLE -> autoroleId;
+        };
+    }
+}

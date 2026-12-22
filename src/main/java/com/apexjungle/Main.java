@@ -9,9 +9,19 @@ import com.apexjungle.commands.embed.EmbedEditCommand;
 import com.apexjungle.commands.embed.EmbedListCommand;
 import com.apexjungle.commands.embed.EmbedRemoveButtonCommand;
 import com.apexjungle.commands.embed.EmbedSendCommand;
-import com.apexjungle.commands.info.CandidatureCommand;
-import com.apexjungle.commands.info.MinecraftCommand;
-import com.apexjungle.commands.info.RegolamentoMcCommand;
+import com.apexjungle.commands.giveaway.GiveawayCommand;
+import com.apexjungle.commands.logging.LogConfigCommand;
+import com.apexjungle.commands.moderation.BanCommand;
+import com.apexjungle.commands.moderation.CaseCommand;
+import com.apexjungle.commands.moderation.ClearWarnsCommand;
+import com.apexjungle.commands.moderation.KickCommand;
+import com.apexjungle.commands.moderation.ModConfigCommand;
+import com.apexjungle.commands.moderation.ModLogsCommand;
+import com.apexjungle.commands.moderation.PurgeCommand;
+import com.apexjungle.commands.moderation.TimeoutCommand;
+import com.apexjungle.commands.moderation.UnbanCommand;
+import com.apexjungle.commands.moderation.WarnCommand;
+import com.apexjungle.commands.moderation.WarningsCommand;
 import com.apexjungle.commands.tickets.TicketCloseCommand;
 import com.apexjungle.commands.tickets.TicketPanelCommand;
 import com.apexjungle.commands.tickets.TicketClaimCommand;
@@ -31,6 +41,7 @@ import com.apexjungle.commands.tickets.ForceCloseTicketCommand;
 import com.apexjungle.commands.tickets.TicketConfigCommand;
 import com.apexjungle.commands.panels.SetupColorPanelCommand;
 import com.apexjungle.commands.panels.SetupGamesPanelCommand;
+import com.apexjungle.commands.welcome.WelcomeCommand;
 import com.apexjungle.config.Config;
 import com.apexjungle.listeners.ReadyListener;
 import com.apexjungle.listeners.SlashCommandListener;
@@ -41,9 +52,15 @@ import com.apexjungle.listeners.RolePanelListener;
 import com.apexjungle.listeners.TicketDmListener;
 import com.apexjungle.listeners.TicketArchiveListener;
 import com.apexjungle.listeners.TicketContextListener;
+import com.apexjungle.listeners.MemberLogListener;
+import com.apexjungle.listeners.MessageLogListener;
+import com.apexjungle.listeners.WelcomeListener;
+import com.apexjungle.listeners.GiveawayListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
+import net.dv8tion.jda.api.utils.ChunkingFilter;
+import net.dv8tion.jda.api.utils.MemberCachePolicy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -110,10 +127,29 @@ public final class Main {
             cmdManager.register(new EmbedRemoveButtonCommand());
             cmdManager.register(new EmbedButtonsCommand());
 
-            // ---- Info (ApexJungle) ----
-            cmdManager.register(new RegolamentoMcCommand());
-            cmdManager.register(new MinecraftCommand());
-            cmdManager.register(new CandidatureCommand());
+            // ---- Moderazione ----
+            cmdManager.register(new WarnCommand());
+            cmdManager.register(new WarningsCommand());
+            cmdManager.register(new ClearWarnsCommand());
+            cmdManager.register(new TimeoutCommand());
+            cmdManager.register(new KickCommand());
+            cmdManager.register(new BanCommand());
+            cmdManager.register(new UnbanCommand());
+            cmdManager.register(new PurgeCommand());
+            cmdManager.register(new ModLogsCommand());
+            cmdManager.register(new CaseCommand());
+            cmdManager.register(new ModConfigCommand());
+
+            // ---- Logging ----
+            cmdManager.register(new LogConfigCommand());
+
+            // ---- Benvenuto e autorole ----
+            cmdManager.register(new WelcomeCommand());
+
+            // ---- Giveaway ----
+            cmdManager.register(new GiveawayCommand());
+
+            // ---- Pannelli ruolo ----
             cmdManager.register(new SetupColorPanelCommand());
             cmdManager.register(new SetupGamesPanelCommand());
 
@@ -122,11 +158,21 @@ public final class Main {
             EnumSet<GatewayIntent> intents = EnumSet.of(
                     GatewayIntent.GUILD_MESSAGES,
                     GatewayIntent.MESSAGE_CONTENT,
-                    GatewayIntent.DIRECT_MESSAGES
+                    GatewayIntent.DIRECT_MESSAGES,
+                    // Log eventi: ingressi e uscite, registro di controllo, canali vocali.
+                    GatewayIntent.GUILD_MEMBERS,
+                    GatewayIntent.GUILD_MODERATION,
+                    GatewayIntent.GUILD_VOICE_STATES
             );
 
             JDA jda = JDABuilder.create(config.bot().token(), intents)
                     .setEventPool(createEventPool(), true)
+                    // Con GUILD_MEMBERS il valore predefinito caricherebbe tutti i membri all'avvio.
+                    // I membri in attesa servono a riconoscere quando accettano le regole.
+                    .setMemberCachePolicy(MemberCachePolicy.DEFAULT.or(MemberCachePolicy.PENDING))
+                    .setChunkingFilter(ChunkingFilter.NONE)
+                    // Un'eliminazione in blocco resta un solo evento.
+                    .setBulkDeleteSplittingEnabled(false)
                     .addEventListeners(
                             new ReadyListener(),
                             new SlashCommandListener(cmdManager),
@@ -136,7 +182,11 @@ public final class Main {
                             new RolePanelListener(),
                             new TicketDmListener(),
                             new TicketArchiveListener(),
-                            new TicketContextListener()
+                            new TicketContextListener(),
+                            new MessageLogListener(Bot.get().eventLog()),
+                            new MemberLogListener(Bot.get().eventLog()),
+                            new WelcomeListener(Bot.get().welcome()),
+                            new GiveawayListener(Bot.get().giveaways())
                     )
                     .build();
 

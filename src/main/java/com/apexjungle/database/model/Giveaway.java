@@ -11,5 +11,6 @@ public record Giveaway(
         int winners,
         long endAt,
         String requirementsJson,
-        boolean ended
+        boolean ended,
+        boolean announced
 ) {}
