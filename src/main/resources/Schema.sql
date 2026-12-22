@@ -79,6 +79,39 @@ CREATE TABLE IF NOT EXISTS warnings (
 );
 CREATE INDEX IF NOT EXISTS idx_warnings_guild_user ON warnings(guild_id, user_id, active);
 
+-- Le colonne warnings.case_id e warnings.cleared_case_id sono aggiunte da Database.migrateWarnings().
+CREATE TABLE IF NOT EXISTS moderation_cases (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    guild_id TEXT NOT NULL,
+    user_id TEXT,
+    moderator_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    reason TEXT,
+    duration_seconds INTEGER,
+    channel_id TEXT,
+    affected_count INTEGER,
+    status TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mod_cases_guild_user
+    ON moderation_cases(guild_id, user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS event_log_settings (
+    guild_id TEXT PRIMARY KEY,
+    channel_id TEXT,
+    include_content INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS event_log_types (
+    guild_id TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    enabled INTEGER NOT NULL,
+    PRIMARY KEY (guild_id, event_type),
+    FOREIGN KEY (guild_id) REFERENCES event_log_settings(guild_id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS embeds (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     guild_id TEXT NOT NULL,
@@ -145,6 +178,14 @@ CREATE TABLE IF NOT EXISTS giveaway_entries (
     giveaway_id INTEGER NOT NULL,
     user_id TEXT NOT NULL,
     PRIMARY KEY (giveaway_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS giveaway_winners (
+    giveaway_id INTEGER NOT NULL,
+    user_id TEXT NOT NULL,
+    drawn_at INTEGER NOT NULL,
+    PRIMARY KEY (giveaway_id, user_id),
+    FOREIGN KEY (giveaway_id) REFERENCES giveaways(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS reminders (

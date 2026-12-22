@@ -8,5 +8,6 @@ public record Warning(
         String moderatorId,
         String reason,
         long createdAt,
-        boolean active
+        boolean active,
+        Long caseId
 ) {}

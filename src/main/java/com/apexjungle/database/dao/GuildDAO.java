@@ -2,6 +2,7 @@
 package com.apexjungle.database.dao;
 
 import com.apexjungle.database.model.GuildConfig;
+import com.apexjungle.database.model.WelcomeFeature;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -23,7 +24,7 @@ public class GuildDAO {
         Optional<GuildConfig> opt = find(guildId);
         if (opt.isPresent()) return opt.get();
         try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement("INSERT INTO guilds(id) VALUES(?)")) {
+             PreparedStatement ps = c.prepareStatement("INSERT OR IGNORE INTO guilds(id) VALUES(?)")) {
             ps.setString(1, guildId);
             ps.executeUpdate();
         }
@@ -58,6 +59,31 @@ public class GuildDAO {
     public void setSuggestionsChannel(String g, String v) throws SQLException { update("suggestions_channel", g, v); }
     public void setStarboardThreshold(String g, int v) throws SQLException { update("starboard_threshold", g, v); }
 
+    public void setFeatureEnabled(String g, WelcomeFeature feature, boolean enabled) throws SQLException {
+        update(feature.enabledColumn, g, enabled ? 1 : 0);
+    }
+
+    /** Imposta il canale o il ruolo della funzione e la attiva, con un'unica scrittura. */
+    public void enableFeature(String guildId, WelcomeFeature feature, String targetId) throws SQLException {
+        getOrCreate(guildId);
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE guilds SET " + feature.targetColumn + "=?, "
+                     + feature.enabledColumn + "=1 WHERE id=?")) {
+            ps.setString(1, targetId);
+            ps.setString(2, guildId);
+            ps.executeUpdate();
+        }
+    }
+
+    public void disableWelcomeFeatures(String guildId) throws SQLException {
+        try (Connection c = ds.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE guilds SET welcome_enabled=0, "
+                     + "goodbye_enabled=0, autorole_enabled=0 WHERE id=?")) {
+            ps.setString(1, guildId);
+            ps.executeUpdate();
+        }
+    }
+
     private void update(String column, String guildId, Object value) throws SQLException {
         getOrCreate(guildId);
         try (Connection c = ds.getConnection();
@@ -88,7 +114,10 @@ public class GuildDAO {
                 rs.getInt("starboard_threshold"),
                 rs.getString("mute_role"),
                 rs.getString("level_channel"),
-                rs.getString("suggestions_channel")
+                rs.getString("suggestions_channel"),
+                rs.getInt("welcome_enabled") == 1,
+                rs.getInt("goodbye_enabled") == 1,
+                rs.getInt("autorole_enabled") == 1
         );
     }
 }

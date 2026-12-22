@@ -8,6 +8,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,25 +22,43 @@ public class WarningDAO {
     }
 
     public long add(String guildId, String userId, String moderatorId, String reason) throws SQLException {
+        try (Connection c = ds.getConnection()) {
+            return add(c, guildId, userId, moderatorId, reason, null);
+        }
+    }
+
+    /** Variante per transazioni già aperte: la connessione resta di chi chiama. */
+    long add(Connection c, String guildId, String userId, String moderatorId,
+             String reason, Long caseId) throws SQLException {
         long now = System.currentTimeMillis() / 1000L;
-        try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement(
-                     "INSERT INTO warnings(guild_id, user_id, moderator_id, reason, created_at, active) " +
-                             "VALUES(?,?,?,?,?,1)")) {
+        try (PreparedStatement ps = c.prepareStatement(
+                "INSERT INTO warnings(guild_id, user_id, moderator_id, reason, created_at, active, case_id) " +
+                        "VALUES(?,?,?,?,?,1,?)",
+                Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, guildId);
             ps.setString(2, userId);
             ps.setString(3, moderatorId);
             ps.setString(4, reason);
             ps.setLong(5, now);
+            if (caseId == null) ps.setNull(6, Types.INTEGER);
+            else ps.setLong(6, caseId);
             ps.executeUpdate();
-        }
-        try (Connection c = ds.getConnection();
-             PreparedStatement ps = c.prepareStatement("SELECT last_insert_rowid()")) {
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return rs.getLong(1);
+            try (ResultSet keys = ps.getGeneratedKeys()) {
+                if (keys.next()) return keys.getLong(1);
             }
         }
-        return -1;
+        throw new SQLException("ID del warning non restituito dal database");
+    }
+
+    /** Revoca i warning attivi conservandoli; restituisce quanti ne ha revocati. */
+    int clearActive(Connection c, String guildId, String userId, long clearedCaseId) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement(
+                "UPDATE warnings SET active=0, cleared_case_id=? WHERE guild_id=? AND user_id=? AND active=1")) {
+            ps.setLong(1, clearedCaseId);
+            ps.setString(2, guildId);
+            ps.setString(3, userId);
+            return ps.executeUpdate();
+        }
     }
 
     public boolean remove(String guildId, String userId, long warnId) throws SQLException {
@@ -56,7 +76,7 @@ public class WarningDAO {
         List<Warning> out = new ArrayList<>();
         try (Connection c = ds.getConnection();
              PreparedStatement ps = c.prepareStatement(
-                     "SELECT * FROM warnings WHERE guild_id=? AND user_id=? AND active=1 ORDER BY created_at DESC")) {
+                     "SELECT * FROM warnings WHERE guild_id=? AND user_id=? AND active=1 ORDER BY created_at DESC, id DESC")) {
             ps.setString(1, guildId);
             ps.setString(2, userId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -80,6 +100,8 @@ public class WarningDAO {
     }
 
     private Warning map(ResultSet rs) throws SQLException {
+        long caseId = rs.getLong("case_id");
+        boolean withoutCase = rs.wasNull();
         return new Warning(
                 rs.getLong("id"),
                 rs.getString("guild_id"),
@@ -87,7 +109,8 @@ public class WarningDAO {
                 rs.getString("moderator_id"),
                 rs.getString("reason"),
                 rs.getLong("created_at"),
-                rs.getInt("active") == 1
+                rs.getInt("active") == 1,
+                withoutCase ? null : caseId
         );
     }
 }
