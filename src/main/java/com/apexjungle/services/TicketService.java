@@ -20,7 +20,10 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 
 public class TicketService {
 
@@ -36,6 +39,11 @@ public class TicketService {
             ticketCreationLocks[i] = new Object();
         }
     }
+
+    /** Canali in chiusura o già chiusi in questa sessione. */
+    private static final Set<String> closingTickets = ConcurrentHashMap.newKeySet();
+
+    public enum CloseResult { CLOSED, FAILED, ALREADY_CLOSING }
 
     public enum CategoryType {
         SUPPORT("supporto_generale", "📩 Supporto Generale"),
@@ -314,7 +322,12 @@ public class TicketService {
                 case "low" -> "🟢-";
                 default -> "";
             };
-            if (!prefix.isEmpty()) channel.getManager().setName(prefix + name).complete();
+            if (!prefix.isEmpty()) {
+                // Discord limita le rinomine: l'attesa può durare minuti, quindi non va bloccato il thread.
+                channel.getManager().setName(prefix + name).queue(
+                        ok -> {},
+                        error -> log.warn("Impossibile rinominare il ticket {}", channel.getId(), error));
+            }
             return true;
         } catch (Exception error) {
             log.error("Errore priorità ticket {}", channel.getId(), error);
@@ -325,7 +338,11 @@ public class TicketService {
     public boolean setTicketTopic(TextChannel channel, String topic) {
         try {
             Bot.get().tickets().setTopic(channel.getId(), topic);
-            channel.getManager().setTopic(topic).complete();
+            // Stesso limite delle rinomine: vedi setTicketPriority.
+            channel.getManager().setTopic(topic).queue(
+                    ok -> {},
+                    error -> log.warn("Impossibile aggiornare l'argomento del ticket {}",
+                            channel.getId(), error));
             return true;
         } catch (Exception error) {
             log.error("Errore cambio argomento ticket {}", channel.getId(), error);
@@ -637,7 +654,26 @@ public class TicketService {
         logChannel.sendMessageEmbeds(eb.build()).queue();
     }
 
-    public boolean closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
+    public CloseResult closeTicket(Guild guild, TextChannel channel, User closer, CategoryType type) {
+        return closeOnce(channel.getId(), () -> performClose(guild, channel, closer, type));
+    }
+
+    /**
+     * Impedisce che due chiusure simultanee inviino due transcript.
+     * Dopo un errore la chiusura può essere ritentata.
+     */
+    static CloseResult closeOnce(String channelId, BooleanSupplier close) {
+        if (!closingTickets.add(channelId)) return CloseResult.ALREADY_CLOSING;
+        boolean closed = false;
+        try {
+            closed = close.getAsBoolean();
+            return closed ? CloseResult.CLOSED : CloseResult.FAILED;
+        } finally {
+            if (!closed) closingTickets.remove(channelId);
+        }
+    }
+
+    private boolean performClose(Guild guild, TextChannel channel, User closer, CategoryType type) {
         boolean transcriptSent;
         String categoryLabel = type.label;
         try {

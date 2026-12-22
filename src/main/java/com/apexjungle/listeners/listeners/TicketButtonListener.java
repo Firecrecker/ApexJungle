@@ -67,7 +67,13 @@ public class TicketButtonListener extends ListenerAdapter {
         event.deferReply(false).queue();
 
         TicketService.CategoryType type = ticketService.resolveType(channel);
-        if (!ticketService.closeTicket(event.getGuild(), channel, event.getUser(), type)) {
+        TicketService.CloseResult result = ticketService.closeTicket(
+                event.getGuild(), channel, event.getUser(), type);
+        if (result == TicketService.CloseResult.ALREADY_CLOSING) {
+            event.getHook().sendMessage("ℹ️ Il ticket è già in chiusura.").queue();
+            return;
+        }
+        if (result == TicketService.CloseResult.FAILED) {
             event.getHook().sendMessage("❌ Il transcript non è stato salvato o la chiusura non è riuscita. Il canale resta aperto; contatta un admin.")
                     .queue();
             return;

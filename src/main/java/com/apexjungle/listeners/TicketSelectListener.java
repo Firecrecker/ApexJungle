@@ -1,6 +1,7 @@
 package com.apexjungle.listeners;
 
 import com.apexjungle.services.TicketService;
+import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
@@ -37,9 +38,14 @@ public class TicketSelectListener extends ListenerAdapter {
                         .setEphemeral(true).queue();
                 return;
             }
-            var member = guild.retrieveMemberById(event.getUser().getId()).complete();
-            if (member == null) {
-                event.reply("❌ Devi essere membro del server per aprire un ticket.")
+            event.deferReply(true).queue();
+            net.dv8tion.jda.api.entities.Member member;
+            try {
+                member = guild.retrieveMemberById(event.getUser().getId()).complete();
+            } catch (ErrorResponseException error) {
+                log.warn("Membro {} non recuperabile nella guild {}",
+                        event.getUser().getId(), guild.getId(), error);
+                event.getHook().sendMessage("❌ Devi essere membro del server per aprire un ticket.")
                         .setEphemeral(true).queue();
                 return;
             }
@@ -49,11 +55,10 @@ public class TicketSelectListener extends ListenerAdapter {
                         .findCategory(guild.getId(), key);
                 if (customCategory.isPresent()) {
                     if (!customCategory.get().active()) {
-                        event.reply("❌ Questa categoria ticket è stata disattivata. Scegline un'altra.")
+                        event.getHook().sendMessage("❌ Questa categoria ticket è stata disattivata. Scegline un'altra.")
                                 .setEphemeral(true).queue();
                         return;
                     }
-                    event.deferReply(true).queue();
                     var customResult = ticketService.createCustomTicket(
                             guild, member, key, customCategory.get().label());
                     if (customResult == null) {
@@ -77,7 +82,7 @@ public class TicketSelectListener extends ListenerAdapter {
             } catch (Exception error) {
                 log.error("Impossibile leggere la categoria ticket {} nella guild {}",
                         key, guild.getId(), error);
-                event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+                event.getHook().sendMessage("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
                         .setEphemeral(true).queue();
                 return;
             }
@@ -89,11 +94,10 @@ public class TicketSelectListener extends ListenerAdapter {
                 default -> null;
             };
             if (type == null) {
-                event.reply("❌ Categoria ticket non valida. Riapri il pannello aggiornato.")
+                event.getHook().sendMessage("❌ Categoria ticket non valida. Riapri il pannello aggiornato.")
                         .setEphemeral(true).queue();
                 return;
             }
-            event.deferReply(true).queue();
             TicketService.TicketCreationResult result =
                     ticketService.createTicket(guild, member, type);
             if (result == null) {
@@ -331,9 +335,14 @@ public class TicketSelectListener extends ListenerAdapter {
     private void handleContextForUser(StringSelectInteractionEvent event) {
         if (event.getGuild() == null) return;
         String targetId = event.getComponentId().substring("ticket:context-for-user:".length());
-        var target = event.getGuild().retrieveMemberById(targetId).complete();
-        if (target == null) {
-            event.reply("❌ Utente non trovato nel server.").setEphemeral(true).queue();
+        event.deferReply(true).queue();
+        net.dv8tion.jda.api.entities.Member target;
+        try {
+            target = event.getGuild().retrieveMemberById(targetId).complete();
+        } catch (ErrorResponseException error) {
+            log.warn("Membro {} non recuperabile nella guild {}",
+                    targetId, event.getGuild().getId(), error);
+            event.getHook().sendMessage("❌ Utente non trovato nel server.").setEphemeral(true).queue();
             return;
         }
         String key = event.getValues().get(0);
@@ -342,17 +351,17 @@ public class TicketSelectListener extends ListenerAdapter {
                     .findCategory(event.getGuild().getId(), key);
             if (custom.isPresent()) {
                 if (!custom.get().active()) {
-                    event.reply("❌ Questa categoria ticket è stata disattivata.")
+                    event.getHook().sendMessage("❌ Questa categoria ticket è stata disattivata.")
                             .setEphemeral(true).queue();
                     return;
                 }
                 var customResult = ticketService.createCustomTicket(
                         event.getGuild(), target, key, custom.get().label());
                 if (customResult == null) {
-                    event.reply(customTicketSetupError())
+                    event.getHook().sendMessage(customTicketSetupError())
                             .setEphemeral(true).queue();
                 } else if (!customResult.created()) {
-                    event.reply("L'utente ha già un ticket aperto in questa categoria: "
+                    event.getHook().sendMessage("L'utente ha già un ticket aperto in questa categoria: "
                                     + customResult.channel().getAsMention())
                             .setEphemeral(true).queue();
                 } else {
@@ -360,15 +369,15 @@ public class TicketSelectListener extends ListenerAdapter {
                                     "Ticket aperto per " + target.getAsMention())
                             .queue();
                     ticketService.sendTicketControls(customResult.channel());
-                    event.reply("✅ Ticket creato in " + customResult.channel().getAsMention())
-                            .setEphemeral(false).queue();
+                    event.getHook().sendMessage("✅ Ticket creato in " + customResult.channel().getAsMention())
+                            .setEphemeral(true).queue();
                 }
                 return;
             }
         } catch (Exception error) {
             log.error("Impossibile leggere la categoria ticket {} nella guild {}",
                     key, event.getGuild().getId(), error);
-            event.reply("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
+            event.getHook().sendMessage("❌ Impossibile verificare la categoria. Riprova o contatta un amministratore.")
                     .setEphemeral(true).queue();
             return;
         }
@@ -380,23 +389,23 @@ public class TicketSelectListener extends ListenerAdapter {
             default -> null;
         };
         if (type == null) {
-            event.reply("❌ Categoria ticket non valida.")
+            event.getHook().sendMessage("❌ Categoria ticket non valida.")
                     .setEphemeral(true).queue();
             return;
         }
         var result = ticketService.createTicket(event.getGuild(), target, type);
         if (result == null) {
-            event.reply("❌ Non riesco a creare il ticket.")
+            event.getHook().sendMessage("❌ Non riesco a creare il ticket.")
                     .setEphemeral(true).queue();
         } else if (!result.created()) {
-            event.reply("L'utente ha già un ticket aperto in questa categoria: "
+            event.getHook().sendMessage("L'utente ha già un ticket aperto in questa categoria: "
                             + result.channel().getAsMention())
                     .setEphemeral(true).queue();
         } else {
             result.channel().sendMessage("Ticket aperto per " + target.getAsMention()).queue();
             ticketService.sendTicketControls(result.channel());
-            event.reply("✅ Ticket creato in " + result.channel().getAsMention())
-                    .setEphemeral(false).queue();
+            event.getHook().sendMessage("✅ Ticket creato in " + result.channel().getAsMention())
+                    .setEphemeral(true).queue();
         }
     }
 

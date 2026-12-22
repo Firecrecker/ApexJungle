@@ -37,6 +37,7 @@ public class TicketMoveCommand extends AbstractCommand {
         TicketService.CategoryType type = java.util.Arrays.stream(TicketService.CategoryType.values())
                 .filter(item -> item.key.equals(key))
                 .findFirst().orElse(null);
+        event.deferReply(true).queue();
         boolean moved;
         if (type != null) {
             moved = ticketService.moveTicket(channel, type);

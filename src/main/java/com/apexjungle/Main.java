@@ -49,12 +49,27 @@ import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
 import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public final class Main {
 
     private static final Logger log = LoggerFactory.getLogger(Main.class);
 
+    private static final int EVENT_THREADS = 16;
+
     private Main() {}
+
+    /**
+     * Gli handler attendono database e API Discord: fuori dal thread del gateway
+     * un'azione lenta non ferma gli altri eventi.
+     */
+    private static ExecutorService createEventPool() {
+        AtomicInteger counter = new AtomicInteger();
+        return Executors.newFixedThreadPool(EVENT_THREADS,
+                task -> new Thread(task, "ApexJungle-event-" + counter.incrementAndGet()));
+    }
 
     public static void main(String[] args) {
         try {
@@ -111,6 +126,7 @@ public final class Main {
             );
 
             JDA jda = JDABuilder.create(config.bot().token(), intents)
+                    .setEventPool(createEventPool(), true)
                     .addEventListeners(
                             new ReadyListener(),
                             new SlashCommandListener(cmdManager),

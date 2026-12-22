@@ -33,15 +33,20 @@ public class ForceCloseTicketCommand extends AbstractCommand {
         String reason = event.getOption("reason") != null
                 ? event.getOption("reason").getAsString()
                 : "Chiusura forzata";
+        event.deferReply(true).queue();
+        TicketService.CloseResult result = ticketService.closeTicket(event.getGuild(), channel,
+                event.getUser(), ticketService.resolveType(channel));
+        if (result == TicketService.CloseResult.ALREADY_CLOSING) {
+            error(event, "Il ticket è già in chiusura."); return;
+        }
+        if (result == TicketService.CloseResult.FAILED) {
+            error(event, "Transcript fallito: il ticket resta aperto."); return;
+        }
         try {
             com.apexjungle.Bot.get().tickets().closeWithReason(
                     channel.getId(), event.getUser().getId(), reason);
         } catch (Exception ignored) {
-            // Continua solo se il fallback a closeTicket può completare il transcript.
-        }
-        if (!ticketService.closeTicket(event.getGuild(), channel, event.getUser(),
-                ticketService.resolveType(channel))) {
-            error(event, "Transcript fallito: il ticket resta aperto."); return;
+            // Il ticket è già stato chiuso dal flusso transcript.
         }
         success(event, "Ticket chiuso forzatamente.");
         ticketService.scheduleDelete(channel, 5);

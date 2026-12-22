@@ -66,7 +66,8 @@ public class ReadyListener extends ListenerAdapter {
                         if (lastActivity > cutoff) continue;
                         var service = new com.apexjungle.services.TicketService();
                         var type = service.resolveType(channel);
-                        if (service.closeTicket(guild, channel, jda.getSelfUser(), type)) {
+                        if (service.closeTicket(guild, channel, jda.getSelfUser(), type)
+                                == com.apexjungle.services.TicketService.CloseResult.CLOSED) {
                             service.scheduleDelete(channel, 5);
                         }
                     }

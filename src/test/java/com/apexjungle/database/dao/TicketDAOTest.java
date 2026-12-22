@@ -48,6 +48,31 @@ class TicketDAOTest {
     }
 
     @Test
+    void concurrentEventsGetUniqueTicketNumbersAndLoseNoMessages() throws Exception {
+        Database database = new Database(tempDirectory.resolve("concurrent.db").toString());
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(16);
+        try {
+            TicketDAO tickets = new TicketDAO(database.getDataSource());
+            long ticketId = tickets.create("guild", "channel", "user", "altro");
+            var futures = new java.util.ArrayList<java.util.concurrent.Future<Long>>();
+            for (int i = 0; i < 64; i++) {
+                String content = "messaggio " + i;
+                futures.add(pool.submit(() -> {
+                    tickets.addMessage(ticketId, "user", content);
+                    return tickets.nextTicketNumber("guild");
+                }));
+            }
+            var numbers = new java.util.HashSet<Long>();
+            for (var future : futures) numbers.add(future.get());
+            assertEquals(64, numbers.size());
+            assertEquals(64, tickets.getMessages(ticketId).size());
+        } finally {
+            pool.shutdownNow();
+            database.close();
+        }
+    }
+
+    @Test
     void ticketNumbersAreGlobalPerGuildAndContinueAfterExistingTickets() throws Exception {
         String databasePath = tempDirectory.resolve("ticket-numbers.db").toString();
         Database database = new Database(databasePath);

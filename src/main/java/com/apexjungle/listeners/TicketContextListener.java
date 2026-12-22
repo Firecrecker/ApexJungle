@@ -1,6 +1,7 @@
 package com.apexjungle.listeners;
 
 import com.apexjungle.services.TicketService;
+import net.dv8tion.jda.api.exceptions.ErrorResponseException;
 import net.dv8tion.jda.api.events.interaction.command.MessageContextInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.UserContextInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
@@ -32,17 +33,20 @@ public class TicketContextListener extends ListenerAdapter {
             return;
         }
 
-        var member = event.getGuild().retrieveMemberById(
-                event.getTarget().getAuthor().getId()).complete();
-        if (member == null) {
-            event.reply("❌ Mittente del messaggio non trovato nel server.")
+        event.deferReply(true).queue();
+        net.dv8tion.jda.api.entities.Member member;
+        try {
+            member = event.getGuild().retrieveMemberById(
+                    event.getTarget().getAuthor().getId()).complete();
+        } catch (ErrorResponseException error) {
+            event.getHook().sendMessage("❌ Mittente del messaggio non trovato nel server.")
                     .setEphemeral(true).queue();
             return;
         }
         var result = new TicketService().createTicket(
                 event.getGuild(), member, TicketService.CategoryType.REPORT);
         if (result == null) {
-            event.reply("❌ Non riesco a creare il ticket report.")
+            event.getHook().sendMessage("❌ Non riesco a creare il ticket report.")
                     .setEphemeral(true).queue();
             return;
         }
@@ -51,7 +55,7 @@ public class TicketContextListener extends ListenerAdapter {
                                 + "\nRiferimento: " + event.getTarget().getJumpUrl())
                 .queue();
         new TicketService().sendTicketControls(result.channel());
-        event.reply("✅ Ticket creato in " + result.channel().getAsMention())
+        event.getHook().sendMessage("✅ Ticket creato in " + result.channel().getAsMention())
                 .setEphemeral(true).queue();
     }
 

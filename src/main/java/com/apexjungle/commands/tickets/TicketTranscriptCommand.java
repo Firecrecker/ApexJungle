@@ -23,6 +23,7 @@ public class TicketTranscriptCommand extends AbstractCommand {
             error(event, "Usa questo comando dentro un ticket aperto."); return;
         }
         TicketService.CategoryType type = ticketService.resolveType(channel);
+        event.deferReply(true).queue();
         if (!ticketService.sendTranscript(event.getGuild(), channel, type)) {
             error(event, "Transcript non disponibile o invio fallito."); return;
         }
