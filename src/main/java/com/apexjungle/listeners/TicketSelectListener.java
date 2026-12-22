@@ -333,7 +333,13 @@ public class TicketSelectListener extends ListenerAdapter {
     }
 
     private void handleContextForUser(StringSelectInteractionEvent event) {
-        if (event.getGuild() == null) return;
+        if (event.getGuild() == null || event.getMember() == null) return;
+        // Il menu è visibile a tutti nel canale: il permesso va verificato anche alla selezione.
+        if (!TicketService.isStaff(event.getMember())) {
+            event.reply("❌ Solo lo staff può usare questo menu.")
+                    .setEphemeral(true).queue();
+            return;
+        }
         String targetId = event.getComponentId().substring("ticket:context-for-user:".length());
         event.deferReply(true).queue();
         net.dv8tion.jda.api.entities.Member target;
