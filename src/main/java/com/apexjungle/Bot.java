@@ -3,6 +3,7 @@ package com.apexjungle;
 import com.apexjungle.commands.CommandManager;
 import com.apexjungle.config.Config;
 import com.apexjungle.database.Database;
+import com.apexjungle.database.dao.AiSettingsDAO;
 import com.apexjungle.database.dao.EmbedDAO;
 import com.apexjungle.database.dao.EventLogDAO;
 import com.apexjungle.database.dao.GiveawayDAO;
@@ -12,6 +13,8 @@ import com.apexjungle.database.dao.TicketDAO;
 import com.apexjungle.database.dao.WarningDAO;
 import com.apexjungle.panels.PanelRepository;
 import com.apexjungle.panels.PanelService;
+import com.apexjungle.services.AiClient;
+import com.apexjungle.services.AiService;
 import com.apexjungle.services.EventLogService;
 import com.apexjungle.services.GiveawayService;
 import com.apexjungle.services.MessageCache;
@@ -46,6 +49,7 @@ public final class Bot {
     private final EventLogService eventLogService;
     private final WelcomeService welcomeService;
     private final GiveawayService giveawayService;
+    private final AiService aiService;
     private final CommandManager commandManager;
 
     private JDA jda;
@@ -61,10 +65,15 @@ public final class Bot {
         MessageCache messageCache = new MessageCache();
         this.moderationService = new ModerationService(guildDAO, warningDAO,
                 new ModerationCaseDAO(database.getDataSource(), warningDAO), messageCache);
+        TicketChannelFilter ticketChannels = new TicketChannelFilter(ticketDAO,
+                channel -> new TicketService().isOpenTicketChannel(channel));
         this.eventLogService = new EventLogService(new EventLogDAO(database.getDataSource()), messageCache,
-                new TicketChannelFilter(ticketDAO, channel -> new TicketService().isOpenTicketChannel(channel)));
+                ticketChannels);
         this.welcomeService = new WelcomeService(guildDAO, new PanelService());
         this.giveawayService = new GiveawayService(new GiveawayDAO(database.getDataSource()));
+        this.aiService = new AiService(new AiSettingsDAO(database.getDataSource()),
+                new AiClient(config.bot().aiBaseUrl(), config.bot().aiApiKey(), config.bot().aiModel()),
+                ticketChannels);
         this.commandManager = new CommandManager();
     }
 
@@ -93,6 +102,7 @@ public final class Bot {
     public EventLogService eventLog() { return eventLogService; }
     public WelcomeService welcome() { return welcomeService; }
     public GiveawayService giveaways() { return giveawayService; }
+    public AiService ai() { return aiService; }
 
     public CommandManager commandManager() { return commandManager; }
 

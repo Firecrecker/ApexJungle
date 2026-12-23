@@ -29,7 +29,11 @@ public record BotConfig(
         String ticketQuestionsSupport,
         String ticketQuestionsReport,
         String ticketQuestionsMinecraft,
-        String ticketQuestionsOther
+        String ticketQuestionsOther,
+        // ---- IA ----
+        String aiApiKey,
+        String aiBaseUrl,
+        String aiModel
 ) {
-    public static final String BOT_VERSION = "1.5.2";
+    public static final String BOT_VERSION = "1.5.3";
 }

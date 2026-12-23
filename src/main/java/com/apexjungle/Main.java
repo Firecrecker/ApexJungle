@@ -9,6 +9,7 @@ import com.apexjungle.commands.embed.EmbedEditCommand;
 import com.apexjungle.commands.embed.EmbedListCommand;
 import com.apexjungle.commands.embed.EmbedRemoveButtonCommand;
 import com.apexjungle.commands.embed.EmbedSendCommand;
+import com.apexjungle.commands.ai.AiCommand;
 import com.apexjungle.commands.giveaway.GiveawayCommand;
 import com.apexjungle.commands.logging.LogConfigCommand;
 import com.apexjungle.commands.moderation.BanCommand;
@@ -56,6 +57,7 @@ import com.apexjungle.listeners.MemberLogListener;
 import com.apexjungle.listeners.MessageLogListener;
 import com.apexjungle.listeners.WelcomeListener;
 import com.apexjungle.listeners.GiveawayListener;
+import com.apexjungle.listeners.AiListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.requests.GatewayIntent;
@@ -149,6 +151,9 @@ public final class Main {
             // ---- Giveaway ----
             cmdManager.register(new GiveawayCommand());
 
+            // ---- IA ----
+            cmdManager.register(new AiCommand());
+
             // ---- Pannelli ruolo ----
             cmdManager.register(new SetupColorPanelCommand());
             cmdManager.register(new SetupGamesPanelCommand());
@@ -186,7 +191,8 @@ public final class Main {
                             new MessageLogListener(Bot.get().eventLog()),
                             new MemberLogListener(Bot.get().eventLog()),
                             new WelcomeListener(Bot.get().welcome()),
-                            new GiveawayListener(Bot.get().giveaways())
+                            new GiveawayListener(Bot.get().giveaways()),
+                            new AiListener(Bot.get().ai())
                     )
                     .build();
 

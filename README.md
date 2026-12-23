@@ -17,10 +17,10 @@ con storico dei case.
 - Messaggi di benvenuto e uscita e ruolo automatico per i nuovi membri.
 - Giveaway con iscrizione tramite pulsante, estrazione automatica e reroll.
 - Moderazione con warning, timeout, kick, ban, purge e case persistenti per server.
+- Risposte dell'IA quando il bot viene taggato.
 - Database SQLite locale con schema creato automaticamente.
 
-Il bot non contiene al momento comandi slash AI, economia, livelli,
-giveaway, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` presenti nel file
+Il bot non contiene al momento economia, livelli, reminder o automod. Le chiavi `OPENAI_*` e `PERSPECTIVE_API_KEY` presenti nel file
 `.env.example` non sono utilizzate da alcun comando disponibile.
 
 ## Requisiti
@@ -64,6 +64,10 @@ Le impostazioni principali sono:
 | `DISCORD_TOKEN` | Token del bot, obbligatorio |
 | `OWNER_ID` | ID dell'utente proprietario |
 | `DATABASE_PATH` | Percorso del database SQLite |
+| `AI_API_KEY` | Chiave del servizio di IA, facoltativa |
+| `AI_BASE_URL` | Indirizzo del servizio di IA (predefinito: Groq) |
+| `AI_MODEL` | Modello di IA (predefinito: `openai/gpt-oss-120b`) |
+
 Non inserire token o chiavi in Git. Il file `.env` reale è escluso da `.gitignore`.
 
 ## Configurazione ticket da Discord
@@ -244,6 +248,25 @@ L'ID è in fondo al messaggio del giveaway. Durata da 1 minuto a 28 giorni, fino
 - Chi non è più nel server non può vincere. Il reroll non annulla i vincitori precedenti.
 - Se il bot si spegne subito dopo l'annuncio, questo può essere ripetuto con gli stessi vincitori.
 
+### IA
+
+| Comando | Permesso | Descrizione |
+|---|---|---|
+| `/ai attiva` | Amministratore | Attiva le risposte a chi tagga il bot |
+| `/ai disattiva` | Amministratore | Disattiva le risposte |
+| `/ai canale [canale]` | Amministratore | Limita l'IA a un canale; vuoto per tutti |
+| `/ai limite <risposte>` | Amministratore | Risposte al giorno nel server (predefinito: 50) |
+| `/ai mostra` | Amministratore | Mostra la configurazione e l'uso di oggi |
+
+Richiede `AI_API_KEY`, ad esempio una chiave gratuita di [Groq](https://console.groq.com). L'IA parte spenta.
+
+- **Privacy:** al servizio esterno arrivano solo il messaggio che tagga il bot e quello a cui eventualmente
+  risponde, senza nomi utente aggiunti. Le conversazioni non vengono salvate. Avvisa i membri del server e
+  verifica che il servizio scelto non usi i messaggi per addestrare modelli: Discord lo vieta.
+- **Esclusioni:** bot, webhook, `@everyone`, ruoli e canali ticket.
+- **Limiti:** una richiesta ogni 15 secondi per utente. L'IA può sbagliare, non ricorda i messaggi
+  precedenti e non esegue comandi. Il piano gratuito è condiviso tra tutti i server del bot.
+
 ## Hosting
 
 Il bot può essere eseguito localmente o su una VPS con il comando:
@@ -294,9 +317,9 @@ src/main/java/com/apexjungle/
 ├── commands/       Comandi slash e gestione pubblicazione
 ├── config/         Configurazione da environment/.env
 ├── database/       HikariCP, SQLite, DAO e modelli
-├── listeners/      Listener JDA per ticket, pannelli ruolo, log eventi, benvenuto e giveaway
+├── listeners/      Listener JDA per ticket, pannelli ruolo, log eventi, benvenuto, giveaway e IA
 ├── panels/         Pannelli ruolo e servizi di validazione
-└── services/       Logica ticket, moderazione, log eventi, benvenuto e giveaway
+└── services/       Logica ticket, moderazione, log eventi, benvenuto, giveaway e IA
 src/main/resources/
 ├── Schema.sql
 └── logback.xml
@@ -304,5 +327,5 @@ src/main/resources/
 
 ## Release
 
-La versione applicativa è `1.5.2` (Beta). Le release pubblicano il JAR `ApexJungle.jar` e il relativo
+La versione applicativa è `1.5.3` (Beta). Le release pubblicano il JAR `ApexJungle.jar` e il relativo
 tag Git seguono la convenzione `vMAJOR.MINOR.PATCH`.

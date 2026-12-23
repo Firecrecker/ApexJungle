@@ -214,6 +214,15 @@ CREATE TABLE IF NOT EXISTS temp_voices (
     created_at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS ai_settings (
+    guild_id TEXT PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    channel_id TEXT,
+    daily_limit INTEGER NOT NULL DEFAULT 50,
+    usage_day TEXT,
+    usage_count INTEGER NOT NULL DEFAULT 0
+);
+
 CREATE TABLE IF NOT EXISTS ai_context (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     channel_id TEXT NOT NULL,

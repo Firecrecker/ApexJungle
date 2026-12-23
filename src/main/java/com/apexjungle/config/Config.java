@@ -50,7 +50,10 @@ public final class Config {
                 get(dotenv, "TICKET_QUESTIONS_SUPPORT", ""),
                 get(dotenv, "TICKET_QUESTIONS_REPORT", ""),
                 get(dotenv, "TICKET_QUESTIONS_MINECRAFT", ""),
-                get(dotenv, "TICKET_QUESTIONS_OTHER", "")
+                get(dotenv, "TICKET_QUESTIONS_OTHER", ""),
+                get(dotenv, "AI_API_KEY", ""),
+                get(dotenv, "AI_BASE_URL", "https://api.groq.com/openai/v1"),
+                get(dotenv, "AI_MODEL", "openai/gpt-oss-120b")
         );
 
         instance = new Config(cfg);
